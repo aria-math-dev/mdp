@@ -1,0 +1,45 @@
+import { useContext, useEffect, useState } from 'react';
+import { DEMO_PAGE, Head, Icon, LangCtx, save, TierGroups, useApp, useT } from '../ctx';
+import { ALLERGY, CONDITION } from '../i18n';
+import { Vault } from '../core/vault';
+import { latest } from '../core/labs';
+import { isActive } from '../core/meds';
+import { ageYears, today } from '../core/dates';
+import { Languages } from './Lock';
+
+export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) {
+  const { person, go, lock, vault } = useApp(), { t } = useT(), { big, setBig } = useContext(LangCtx);
+  const [can, setCan] = useState(false), [bio, setBio] = useState(false), [fail, setFail] = useState(false);
+  useEffect(() => { if (!DEMO_PAGE) { void Vault.biometricAvailable().then(setCan); void Vault.hasBiometric().then(setBio); } }, []);
+  const turn = async () => {
+    setFail(false);
+    if (bio) { await Vault.disableBiometric(); setBio(false); return; }
+    const ok = await vault.enableBiometric().catch(() => false); setBio(ok); setFail(!ok);
+  };
+  return <><Head title={t('settings')} back={() => go('home')} />
+    <section className="block"><h2>{t('language')}</h2><Languages /><label className="tick"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />{t('big')}</label></section>
+    <section className="block"><h2>{person.name}</h2><button onClick={() => go('edit-person')}>{t('edit')}</button></section>
+    <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
+    {!DEMO_PAGE && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><button onClick={async () => { await vault.settled(); save(`vitalis-${today()}.vitalis`, await Vault.exportBackup(), 'application/json'); }}>{t('backup')}</button></section>}
+    {!DEMO_PAGE && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
+    <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
+}
+
+/** Read-only, one person, and the key is dropped when the time is up. */
+export function DoctorView({ until }: { until: number }) {
+  const { data, person, lock } = useApp(), { t, x, clock } = useT();
+  const [left, setLeft] = useState(until - Date.now());
+  useEffect(() => {
+    const tick = () => { const l = until - Date.now(); setLeft(l); if (l <= 0) lock(); };
+    const id = setInterval(tick, 1000); document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, [until, lock]);
+  const s = Math.max(0, Math.ceil(left / 1000));
+  if (!s) return null;
+  const note = (xs: string[]) => xs.filter(Boolean).join(', ') || '–';
+  return <><header className="top doctor"><span className="brand">{t('doctorView')}</span><span role="timer">{t('locksIn')} {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span><button className="cream" onClick={lock}>{t('endNow')}</button></header>
+    <main className="page"><Head title={person.name} sub={`${ageYears(person.dob)} ${t('years')} · ${t(person.sex === 'F' ? 'female' : 'male')} · ${person.blood || t('unknown')}`} />
+      <dl className="info"><div><dt>{t('allergies')}</dt><dd>{note([...person.allergies.map(a => x(ALLERGY[a])), person.allergyNote])}</dd></div><div><dt>{t('conditions')}</dt><dd>{note([...person.conditions.map(c => x(CONDITION[c])), person.conditionNote])}</dd></div>
+        <div><dt>{t('medicines')}</dt><dd>{note(data.meds.filter(m => m.profileId === person.id && isActive(m)).map(m => `${m.name} ${m.dose} (${m.times.map(clock).join(', ')})`))}</dd></div></dl>
+      <TierGroups list={latest(data.reports, person)} /></main></>;
+}
