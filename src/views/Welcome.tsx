@@ -48,6 +48,9 @@ const report = () => { const data = sampleData(), who = data.profiles[0], list =
 /** How far outside its healthy range a result sits, 0 to 1, on the same scale the app draws. */
 const outside = (r: Reading, who: ReturnType<typeof report>['who']) => { const p = place(r.value, healthyRange(r, who, r.date)); return !p || r.tier === 'ok' ? 0 : r.tier === 'urgent' ? 1 : Math.min(.75, .3 + Math.max(p.from - p.at, p.at - p.to, 0) / 60); };
 
+/** The sample report as the lines drawn behind the opening and the unlock page. */
+export const heroLines = (p = report()) => p.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, p.who) }));
+
 /** A lab report as it is printed, that explains itself line by line. */
 function Paper({ who, rows, hot, onPoint }: ReturnType<typeof report> & { hot: string; onPoint: (id: string) => void }) {
   const { t, x } = useT(), [open, setOpen] = useState('k');
@@ -75,7 +78,7 @@ const NAV = [['w-how', 'navHow'], ['w-body', 'body'], ['w-try', 'navTry'], ['w-m
 /** What a first-time visitor sees: a report as living lines, how it is read, things to try, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
   const { t, x } = useT(), gate = useRef<HTMLElement>(null), [paper] = useState(report), [hot, setHot] = useState('k');
-  const [lines] = useState(() => paper.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, paper.who) })));
+  const [lines] = useState(() => heroLines(paper));
   const now = paper.rows.find(r => r.test === hot)!, start = () => gate.current?.scrollIntoView({ behavior: 'smooth' });
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">

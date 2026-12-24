@@ -471,3 +471,13 @@ a:not(.button){color:inherit;text-underline-offset:3px}
 @media(max-width:559px){.site .choices{gap:14px}.facts>div{padding:12px 14px}.facts>div:nth-child(odd){border-left:0;padding-left:0}}
 @media(max-width:699px){.pitch{gap:18px}.pitch .row{order:0}.pitch .pills{order:1}.pitch .which{order:2}.pitch small{order:3}.pills li{padding:4px 12px 4px 8px;font-size:.9rem}.open .go,.open .row button:not(.go):not(.plain){padding:12px 18px}.open>section{padding-block:30px 36px}}
 @media(min-width:900px){.small-only{display:none}}
+
+/* Coming back: the same living lines and headline as the opening, with the way in beside them. */
+.lock.open{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;--panel:#1a1415;--bg:#100c0d;--urgent:#ff8a87}
+.lock.open>.wide{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-block:32px;align-items:center}
+.lock .brand{display:inline-flex;align-items:center;gap:10px;font:italic 700 1.7rem/1.2 var(--serif);color:var(--cream)}.lock .brand .mark{width:44px;height:auto}
+.lock .pitch{gap:16px}.lock .pitch h1{font-size:clamp(2.1rem,5.6vw,4.6rem)}
+.lock .gate{width:100%;max-width:none;margin:0;padding:24px 22px 26px;background:#171112f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 30px 80px #0008;align-self:center}
+.lock .gate .main{background:var(--cream);border-color:var(--cream);color:#1c1416}
+@media(min-width:900px){.lock.open>.wide{grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:72px}.lock .gate{padding:32px 34px 34px}}
+@media(max-width:899px){.lock .pitch .tag{font-size:1rem}.lock .pitch h1{font-size:clamp(1.7rem,8vw,2.4rem)}}

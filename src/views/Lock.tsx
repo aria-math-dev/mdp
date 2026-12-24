@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Field, LangCtx, Mark, useT } from '../ctx';
 import { MIN_PASS, Vault } from '../core/vault';
 import { sampleData } from '../core/sample';
-import { Welcome } from './Welcome';
+import { heroLines, Welcome } from './Welcome';
+import { Signal } from './Signal';
 import { LANGS } from '../core/types';
 import { useContext } from 'react';
 import type { Key } from '../i18n';
@@ -22,6 +23,7 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   const [pass, setPass] = useState(''), [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState<Key | null>(null);
   const [mode, setMode] = useState<'main' | 'restore' | 'erase'>('main');
+  const [lines] = useState(() => heroLines()), [hot, setHot] = useState('k');
   const [file, setFile] = useState<File | null>(null), [bio, setBio] = useState(false);
   useEffect(() => { void Vault.hasBiometric().then(setBio); }, [exists]);
   // Someone who tried the demo sees the opening page again, not a locked door. The answer is remembered, so it is tried once.
@@ -70,5 +72,6 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   if (exists && sample == null) return null;
   const tryDemo = () => attempt(async () => { if (exists) return Vault.unlock(SAMPLE); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail');
   if (!exists || demo) return <Welcome languages={<Languages />} busy={busy} onDemo={tryDemo}>{gate}</Welcome>;
-  return <main className="lock"><div className="cover"><Mark /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>{gate}</main>;
+  return <main className="lock open"><Signal lines={lines} hot={hot} onPoint={setHot} />
+    <div className="wide"><div className="pitch"><span className="brand"><Mark />Vitalis</span><h1>{t('heroTitle')}</h1><p className="tag">{t('tagline')}</p></div>{gate}</div></main>;
 }
