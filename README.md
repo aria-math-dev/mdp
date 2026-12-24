@@ -28,7 +28,7 @@ After the first visit it works offline. `npm run build:preview-page` makes a cut
 | Three-tier report | `src/core/labs.ts`: 27 tests, limits, advice, the `judge` rule |
 | Photo / PDF reading and manual correction | `src/core/extract.ts`, `src/views/Reports.tsx` |
 | Medicine information, age limits, interactions | `src/core/meds.ts`, `src/core/more.ts`: 114 medicines for 44 illnesses, main warnings compared with US labels (`src/core/labels.ts`), not reviewed by a clinician |
-| How medicines work, moving pictures, age rows, study results (19 medicines) | `src/core/works.ts`, `src/views/Scene.tsx`, `src/core/studies.ts` |
+| How medicines work, moving pictures, age rows, study results (all 114 medicines) | `src/core/works.ts`, `src/views/Scene.tsx`, `src/core/studies.ts`, `src/core/studies-more.ts` |
 | Body heatmap | `src/views/Body.tsx` |
 | Health timeline | `src/views/Trend.tsx` |
 | Immunization schedule | `src/core/vaccines.ts` |

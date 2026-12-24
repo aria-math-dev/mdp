@@ -2,12 +2,8 @@
  * What good studies found about each medicine. Every figure was read in the study's own abstract
  * (PubMed) or in the regulator's notice. NOT YET CLINICALLY REVIEWED - see README.
  */
-import type { L } from './types';
-
-/** `mit`: a study with authors at the Massachusetts Institute of Technology. */
-export interface Study { found: 'helps' | 'harms' | 'limits'; say: L; where: string; url: string; mit?: true }
-const pm = (id: number) => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
-const s = (found: Study['found'], where: string, at: number | string, say: L, mit?: true): Study => ({ found, say, where, url: typeof at === 'number' ? pm(at) : at, mit });
+import { s, type Study } from './study';
+import { MORE_STUDIES } from './studies-more';
 
 export const STUDIES: Record<string, Study[]> = {
   paracetamol: [
@@ -71,4 +67,5 @@ export const STUDIES: Record<string, Study[]> = {
   tramadol: [
     s('limits', 'Cochrane Review, 2019', 31132298, ['For arthritis, 15 in 100 people had clear pain relief, against 10 in 100 on a dummy pill.', 'गठिया में 100 में 15 को साफ़ राहत मिली, नकली गोली पर 100 में 10 को।', 'மூட்டு வலியில் 100-ல் 15 பேருக்குத் தெளிவான நிவாரணம்; போலி மாத்திரையில் 100-ல் 10.']),
     s('harms', 'US Food and Drug Administration, 2017', 'https://www.fda.gov/Drugs/DrugSafety/ucm549679.htm', ['The US regulator banned its use under age 12, because breathing can slow or stop.', 'अमेरिकी नियामक ने 12 साल से कम उम्र में इसे मना किया, क्योंकि साँस धीमी या बंद हो सकती है।', 'சுவாசம் மெதுவாகலாம் அல்லது நிற்கலாம் என்பதால் 12 வயதுக்குக் கீழ் இதை அமெரிக்க ஒழுங்குமுறை அமைப்பு தடை செய்தது.'])],
+  ...MORE_STUDIES,
 };

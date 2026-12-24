@@ -4,6 +4,7 @@ import { label } from '../src/core/labels';
 import { sampleData } from '../src/core/sample';
 import type { Profile } from '../src/core/types';
 import { STUDIES } from '../src/core/studies';
+import { MORE_STUDIES } from '../src/core/studies-more';
 import { ageRows, ILLNESS, WORKS } from '../src/core/works';
 
 it('explains every medicine and no other', () => expect(Object.keys(WORKS).sort()).toEqual(DRUGS.map(d => d.id).sort()));
@@ -15,7 +16,6 @@ it('covers every age once, and agrees with the safety check', () => {
     if (age >= 65 && d.elder) expect(hit[0].level).toBe(d.elder.level);
   }
 });
-const SHORT = DRUGS.filter(d => STUDIES[d.id]);
 it('covers at least 100 medicines and 20 illnesses, each with a medicine', () => {
   expect(DRUGS.length).toBeGreaterThanOrEqual(100); expect(new Set(DRUGS.map(d => d.id)).size).toBe(DRUGS.length);
   for (const k of Object.keys(ILLNESS)) expect(DRUGS.some(d => WORKS[d.id].for.includes(k as never)), k).toBe(true);
@@ -39,10 +39,15 @@ it('stops the dangerous pairs and cases named on the labels', () => {
   for (const id of ['valproate', 'methotrexate', 'ramipril', 'losartan', 'rosuvastatin', 'finasteride', 'imatinib', 'primaquine', 'doxycycline']) expect(has(id, { conditions: ['pregnant'] }), id).toContain('condition:stop');
   expect(has('sumatriptan', { conditions: ['heart'] })).toContain('condition:stop'); expect(has('pioglitazone', { conditions: ['heartFailure'] })).toContain('condition:stop');
 });
-it('gives every medicine a benefit finding and a harm, each with a link', () => {
-  expect(SHORT).toHaveLength(19); expect(Object.keys(STUDIES)).toHaveLength(19);
+it('gives every medicine a main finding and a harm or limit, each with a link', () => {
+  expect(Object.keys(STUDIES).sort()).toEqual(DRUGS.map(d => d.id).sort());
   for (const [id, list] of Object.entries(STUDIES)) {
-    expect(list.some(s => s.found !== 'harms') && list.some(s => s.found === 'harms'), id).toBe(true);
-    for (const s of list) { expect(s.url).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|dailymed\.nlm\.nih\.gov\/|www\.fda\.gov\/)/); expect(s.say.every(q => q.length > 20)).toBe(true); }
+    expect(list.length, id).toBeGreaterThanOrEqual(2);
+    expect(list.some(s => s.found !== 'harms') && list.slice(1).some(s => s.found !== 'helps'), id).toBe(true);
+    for (const s of list) { expect(s.url).toMatch(/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/|dailymed\.nlm\.nih\.gov\/|www\.fda\.gov\/)/); expect(s.say.every(q => q.length > 20)).toBe(true); expect(s.say[1], id).toMatch(/[\u0900-\u097f]/); expect(s.say[2], id).toMatch(/[\u0b80-\u0bff]/); }
   }
+});
+it('says the same figures in all three languages', () => {
+  const figures = (q: string) => (q.match(/\d+(?:[.,]\d+)*/g) ?? []).sort().join(' ');
+  for (const [id, list] of Object.entries(MORE_STUDIES)) for (const s of list) for (const k of [1, 2]) expect(figures(s.say[k]), `${id}: ${s.say[0]}`).toBe(figures(s.say[0]));
 });
