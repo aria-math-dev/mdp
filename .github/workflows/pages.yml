@@ -1,7 +1,7 @@
 name: Publish app to GitHub Pages
 on:
   push:
-    branches: ['claude/tender-dijkstra-v8790u']
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
