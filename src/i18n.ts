@@ -3,6 +3,23 @@ import type { Region, Tier } from './core/labs';
 
 export const UI = {
   tagline: ['Simple records, serious privacy', 'सरल रिकॉर्ड, पक्की गोपनीयता', 'எளிய பதிவுகள், உறுதியான தனியுரிமை'],
+  // welcome
+  heroTitle: ['Your lab report, in plain words', 'आपकी लैब रिपोर्ट, आसान शब्दों में', 'உங்கள் ஆய்வக அறிக்கை, எளிய சொற்களில்'],
+  heroWhy: ['Take a photo. Vitalis sorts the results into three groups and tells you what to do next. Everything stays on your phone.', 'फ़ोटो लें। विटालिस नतीजों को तीन हिस्सों में बाँटता है और बताता है कि आगे क्या करें। सब कुछ आपके फ़ोन पर ही रहता है।', 'புகைப்படம் எடுங்கள். விட்டாலிஸ் முடிவுகளை மூன்று குழுக்களாகப் பிரித்து, அடுத்து என்ன செய்வது என்று சொல்லும். எல்லாம் உங்கள் போனிலேயே இருக்கும்.'],
+  begin: ['Start with my family', 'अपने परिवार से शुरू करें', 'என் குடும்பத்துடன் தொடங்கு'],
+  tryTitle: ['Move the number, watch the answer change', 'नंबर बदलें, जवाब बदलता देखें', 'எண்ணை நகர்த்துங்கள், பதில் மாறுவதைப் பாருங்கள்'],
+  tryWhy: ['These are the same rules the app uses. This example is for an adult woman.', 'ऐप यही नियम इस्तेमाल करता है। यह उदाहरण एक वयस्क महिला का है।', 'செயலி பயன்படுத்தும் அதே விதிகள். இந்த எடுத்துக்காட்டு வயது வந்த பெண்ணுக்கானது.'],
+  stepsTitle: ['From paper to answer', 'कागज़ से जवाब तक', 'காகிதத்திலிருந்து பதில் வரை'],
+  s1: ['Take a photo', 'फ़ोटो लें', 'புகைப்படம் எடுங்கள்'], s1why: ['A PDF or pasted text works too. It is read on your phone and never uploaded.', 'PDF या चिपकाया हुआ टेक्स्ट भी चलेगा। यह फ़ोन पर ही पढ़ा जाता है, कहीं अपलोड नहीं होता।', 'PDF அல்லது ஒட்டிய உரையும் போதும். இது உங்கள் போனிலேயே படிக்கப்படும், பதிவேற்றப்படாது.'],
+  s2why: ['You compare them with the paper before anything is saved.', 'सेव करने से पहले आप उन्हें कागज़ से मिलाते हैं।', 'சேமிக்கும் முன் காகிதத்துடன் ஒப்பிடுகிறீர்கள்.'],
+  s3: ['See three groups', 'तीन हिस्से देखें', 'மூன்று குழுக்களைப் பாருங்கள்'], s3why: ['Maintain, improve or act now, each with a next step.', 'बनाए रखें, सुधारें या तुरंत ध्यान दें, हर एक के साथ अगला कदम।', 'தொடருங்கள், மேம்படுத்துங்கள், உடனே கவனியுங்கள்: ஒவ்வொன்றுக்கும் அடுத்த படி.'],
+  bodyTitle: ['See where it matters', 'देखें असर कहाँ है', 'எங்கே என்று பாருங்கள்'], bodyShow: ['Each result lights up the part of the body it belongs to.', 'हर नतीजा शरीर के उसी अंग को रोशन करता है।', 'ஒவ்வொரு முடிவும் அதற்குரிய உடல் பகுதியை ஒளிரச் செய்யும்.'],
+  medTitle: ['Ask before you take it', 'लेने से पहले पूछें', 'எடுக்கும் முன் கேளுங்கள்'], medShow: ['Raghav is 72, takes clopidogrel and is allergic to penicillin. Tap a medicine to check it for him.', 'राघव 72 साल के हैं, क्लोपिडोग्रेल लेते हैं और उन्हें पेनिसिलिन से एलर्जी है। उनके लिए जाँचने को दवा छुएँ।', 'ராகவ் வயது 72, க்ளோபிடோக்ரெல் எடுக்கிறார், பெனிசிலின் ஒவ்வாமை உண்டு. அவருக்காகச் சரிபார்க்க ஒரு மருந்தைத் தொடுங்கள்.'],
+  moreTitle: ['For everyone at home', 'घर के हर सदस्य के लिए', 'வீட்டில் உள்ள அனைவருக்கும்'],
+  moreVax: ['A baby’s schedule, with what is due now.', 'शिशु का टीका कार्यक्रम, और अभी कौन सा बाकी है।', 'குழந்தையின் அட்டவணை, இப்போது போட வேண்டியவை.'],
+  moreSos: ['A card anyone can scan, with no internet.', 'ऐसा कार्ड जिसे कोई भी बिना इंटरनेट स्कैन कर सके।', 'இணையம் இல்லாமலே யாரும் ஸ்கேன் செய்யக்கூடிய அட்டை.'],
+  moreDoctor: ['One person’s records only, and it locks by itself.', 'केवल एक व्यक्ति के रिकॉर्ड, और यह अपने आप बंद हो जाता है।', 'ஒருவரின் பதிவுகள் மட்டும், தானாகவே பூட்டிக்கொள்ளும்.'],
+  morePrivate: ['Locked with your passphrase', 'आपके पासफ़्रेज़ से बंद', 'உங்கள் கடவுச்சொற்றொடரால் பூட்டப்பட்டது'], morePrivateWhy: ['No account and no server. Even we cannot open it.', 'न खाता, न सर्वर। हम भी इसे नहीं खोल सकते।', 'கணக்கும் இல்லை, சர்வரும் இல்லை. எங்களாலும் திறக்க முடியாது.'],
   // lock
   createTitle: ['Choose a passphrase', 'एक पासफ़्रेज़ चुनें', 'கடவுச்சொற்றொடரைத் தேர்ந்தெடுங்கள்'],
   createWhy: ['It locks your family’s records on this device. Nobody can recover it for you, so write it down somewhere safe.', 'यह आपके परिवार के रिकॉर्ड इसी फ़ोन पर बंद रखता है। इसे कोई वापस नहीं दिला सकता, इसलिए सुरक्षित जगह लिख लें।', 'இது உங்கள் குடும்பப் பதிவுகளை இந்தக் கருவியிலேயே பூட்டும். இதை யாராலும் மீட்டுத் தர முடியாது; பத்திரமாக எழுதி வையுங்கள்.'],

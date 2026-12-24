@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Field, LangCtx, Mark, useT } from '../ctx';
 import { MIN_PASS, Vault } from '../core/vault';
 import { sampleData } from '../core/sample';
+import { Welcome } from './Welcome';
 import { LANGS } from '../core/types';
 import { useContext } from 'react';
 import type { Key } from '../i18n';
@@ -33,15 +34,13 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   };
   const swap = (m: typeof mode) => { setMode(m); setError(null); setPass(''); setAgain(''); };
 
-  return <main className="lock">
-    <div className="cover"><Mark /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>
-    <div className="gate">
-      <Languages />
+  const gate = <div className="gate">
+      {exists && <Languages />}
       {!keeps && <p className="notice">{t('noStore')}</p>}
-      {mode === 'erase' ? <><h1>{t('eraseYes')}</h1><p>{t('eraseSure')}</p>
+      {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>
         <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
       : <form onSubmit={submit}>
-        <h1>{t(mode === 'restore' ? 'restore' : exists ? 'unlockTitle' : 'createTitle')}</h1>
+        <h2>{t(mode === 'restore' ? 'restore' : exists ? 'unlockTitle' : 'createTitle')}</h2>
         {(mode === 'restore' || !exists) && <p>{t(mode === 'restore' ? 'restoreHint' : 'createWhy')}</p>}
         {mode === 'restore' && <input type="file" accept=".vitalis,application/json" aria-label={t('restore')} onChange={e => setFile(e.target.files?.[0] ?? null)} />}
         {mode === 'main' && exists && bio && <button type="button" className="main" disabled={busy} onClick={() => attempt(() => Vault.unlockBiometric(), 'bioFail')}>{t('unlockBio')}</button>}
@@ -49,12 +48,11 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
         {mode === 'main' && !exists && <Field label={t('pass2')}><input id="pass2" type="password" autoComplete="new-password" value={again} onChange={e => setAgain(e.target.value)} /></Field>}
         {error && <p className="error" role="alert">{t(error)}</p>}
         <button className="main" disabled={busy || !pass || (mode === 'restore' && !file)}>{t(mode === 'restore' ? 'restore' : exists ? 'unlock' : 'start')}</button>
-        {mode === 'main' && !exists && <button type="button" disabled={busy} onClick={() => attempt(() => Vault.create('sample family', sampleData()), 'saveFail')}>{t('demo')}</button>}
-        {mode === 'main' && !exists && <small>{t('demoPass')}</small>}
         {mode === 'restore' ? <button type="button" className="plain" onClick={() => swap('main')}>{t('cancel')}</button>
           : exists ? <button type="button" className="plain" onClick={() => swap('erase')}>{t('forgot')}</button>
           : <button type="button" className="plain" onClick={() => swap('restore')}>{t('restore')}</button>}
       </form>}
-    </div>
-  </main>;
+    </div>;
+  if (!exists) return <Welcome languages={<Languages />} busy={busy} onDemo={() => attempt(() => Vault.create('sample family', sampleData()), 'saveFail')}>{gate}</Welcome>;
+  return <main className="lock"><div className="cover"><Mark /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>{gate}</main>;
 }

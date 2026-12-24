@@ -1,13 +1,27 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Dots, Head, ResultRow, useApp, useT } from '../ctx';
 import { REGION, TIER } from '../i18n';
 import { ORGANS } from './organs';
-import { latest, rank, TEST, worst, type Region } from '../core/labs';
+import { latest, rank, TEST, worst, type Region, type Tier } from '../core/labs';
 
 const FIGURE = 'M80 330c0-20-1-36 1-52 3-24 13-41 13-62 0-22-13-38-13-66l-12 66-9 60-4 54H27l9-92 14-96c4-20 14-31 32-36 18-5 25-8 26-16V76c-9-6-15-18-16-34-1-20 10-34 28-34s29 14 28 34c-1 16-7 28-16 34v14c1 8 8 11 26 16 18 5 28 16 32 36l14 96 9 92h-29l-4-54-9-60-12-66c0 28-13 44-13 66 0 21 10 38 13 62 2 16 1 32 1 52z';
 const VESSELS = ['M172 134c8 20 11 44 15 74s8 66 11 112', 'M181 172c6 8 8 15 10 24M187 210c-5 9-5 18-4 28M192 246c6 9 8 18 9 28'];
 // Later parts sit on top, so the smaller one of two neighbours wins the tap.
 const ORDER: Region[] = ['blood', 'bones', 'lungs', 'brain', 'thyroid', 'kidneys', 'liver', 'pancreas', 'heart'];
+
+/** The body with each part in its group's colour. Without `pick` it is only a picture. */
+export function Figure({ tier, sel, pick }: { tier: (r: Region) => Tier | null; sel?: Region; pick?: (r: Region) => void }) {
+  const { t, x } = useT();
+  const tap = (r: Region) => pick && { role: 'button', tabIndex: 0, 'aria-pressed': sel === r, 'aria-label': `${x(REGION[r])}: ${tier(r) ? x(TIER[tier(r)!]) : t('notTested')}`,
+  onClick: () => pick(r), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } } };
+  return <svg viewBox="20 0 200 330" {...(pick ? { role: 'group', 'aria-label': t('body') } : { 'aria-hidden': true })}>
+      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient><mask id="edge" maskUnits="userSpaceOnUse" x="20" y="0" width="200" height="330"><rect x="20" width="200" height="330" fill="url(#fade)" /></mask></defs>
+      <g mask="url(#edge)"><path className="figure" d={FIGURE} />
+      {ORDER.map(r => <g key={r} className={`organ ${tier(r) ?? 'none'} ${sel === r ? 'sel' : ''}`} {...tap(r)}>
+        {r === 'blood' ? VESSELS.map((d, i) => <path key={d} className="vessel" d={d} strokeWidth={i ? 2.5 : 5} />)
+          : <g transform={ORGANS[r][1]}>{ORGANS[r][0].map(d => <path key={d} d={d} />)}</g>}</g>)}</g>
+    </svg>;
+}
 
 export function Body() {
   const { data, person } = useApp(), { t, x } = useT();
@@ -19,14 +33,7 @@ export function Body() {
   const pick = (r: Region) => { setSel(r); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' })); };
   return <><Head title={t('body')} sub={t('bodyWhy')} />
     <div className="bodymap">
-      <svg viewBox="20 0 200 330" role="group" aria-label={t('body')}>
-        <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient><mask id="edge" maskUnits="userSpaceOnUse" x="20" y="0" width="200" height="330"><rect x="20" width="200" height="330" fill="url(#fade)" /></mask></defs>
-        <g mask="url(#edge)"><path className="figure" d={FIGURE} />
-        {ORDER.map(r => <g key={r} className={`organ ${tier(r) ?? 'none'} ${sel === r ? 'sel' : ''}`} role="button" tabIndex={0} aria-pressed={sel === r}
-          aria-label={`${x(REGION[r])}: ${tier(r) ? x(TIER[tier(r)!]) : t('notTested')}`} onClick={() => pick(r)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } }}>
-          {r === 'blood' ? VESSELS.map((d, i) => <path key={d} className="vessel" d={d} strokeWidth={i ? 2.5 : 5} />)
-            : <g transform={ORGANS[r][1]}>{ORGANS[r][0].map(d => <path key={d} d={d} />)}</g>}</g>)}</g>
-      </svg>
+      <Figure tier={tier} sel={sel} pick={pick} />
       <div>
         <section ref={out} className="part" aria-live="polite"><h2>{x(REGION[sel])}</h2>{tier(sel) === 'urgent' && <p className="now">{t('callNow')}</p>}{by(sel).length ? <ul className="results">{by(sel).map(r => <ResultRow key={r.test} r={r} />)}</ul> : <p className="muted">{t('notTested')}</p>}</section>
         <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => pick(r)}><Dots tier={k} /><span><b>{x(REGION[r])}</b><small>{k ? x(TIER[k]) : t('notTested')}</small></span></button>; })}</div>
