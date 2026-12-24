@@ -1,4 +1,4 @@
-import { Badge, Icon, useApp, useT } from '../ctx';
+import { Dots, Icon, ResultRow, useApp, useT } from '../ctx';
 import { TIER, TIER_SUB, FOOD } from '../i18n';
 import { latest, TEST, worst } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
@@ -18,11 +18,14 @@ export function Home() {
   return <>
     <section className="hero">
       <h1>{list.length ? t(top === 'urgent' ? 'seeDoctor' : top === 'improve' ? 'someWork' : top === 'ok' ? 'allGood' : 'noTier') : t('noReport')}</h1>
-      {list.length ? <div className="tiers">{(['ok', 'improve', 'urgent'] as const).map(k => {
-        const rows = list.filter(r => r.tier === k);
-        return <button key={k} className={k} onClick={() => go('reports')}><Badge tier={k} /><span className="what"><b>{x(TIER[k])}</b><small>{rows.length ? rows.slice(0, 3).map(r => x(TEST[r.test].name)).join(', ') + (rows.length > 3 ? ' …' : '') : x(TIER_SUB[k])}</small></span><span className="n">{rows.length}</span></button>;
-      })}</div> : <><p>{t('noReportWhy')}</p><button className="cream" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></>}
+      {list.length ? <>
+        {top === 'urgent' && <ul className="results">{list.filter(r => r.tier === 'urgent').map(r => <ResultRow key={r.test} r={r} />)}</ul>}
+        <div className="tiers">{(top === 'urgent' ? ['improve', 'ok'] as const : ['urgent', 'improve', 'ok'] as const).map(k => {
+          const rows = list.filter(r => r.tier === k);
+          return <button key={k} className={k} onClick={() => go('reports')}><Dots tier={k} /><span className="what"><b>{x(TIER[k])}</b><small>{rows.length ? rows.slice(0, 3).map(r => x(TEST[r.test].name)).join(', ') + (rows.length > 3 ? ' …' : '') : x(TIER_SUB[k])}</small></span><span className="n">{rows.length}</span></button>;
+        })}</div></> : <><p>{t('noReportWhy')}</p><button className="main" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></>}
     </section>
+    <div className="side">
     <section>
       <h2>{t('dosesToday')}</h2>
       {doses.length ? <ul className="doses">{doses.map(({ m, time, key }) => {
@@ -34,5 +37,6 @@ export function Home() {
     {child && <section><h2>{t('vaccines')}</h2>
       <p>{vax.length ? <><b>{vax.length}</b> {t('vaxLeft')}: {vax.slice(0, 4).map(r => r.v.name).join(', ')}{vax.length > 4 && ' …'}</> : t('vaxWhy')}</p>
       <button onClick={() => go('vaccines')}>{t('seeAll')}</button></section>}
+    </div>
   </>;
 }

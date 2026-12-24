@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Field, LangCtx, Shield, useT } from '../ctx';
+import { Field, LangCtx, Mark, useT } from '../ctx';
 import { MIN_PASS, Vault } from '../core/vault';
 import { sampleData } from '../core/sample';
 import { LANGS } from '../core/types';
@@ -34,7 +34,7 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   const swap = (m: typeof mode) => { setMode(m); setError(null); setPass(''); setAgain(''); };
 
   return <main className="lock">
-    <div className="cover"><Shield /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>
+    <div className="cover"><Mark /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>
     <div className="gate">
       <Languages />
       {!keeps && <p className="notice">{t('noStore')}</p>}

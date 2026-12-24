@@ -17,7 +17,7 @@ export function Alerts({ list, known = true, current = false }: { list: Alert[];
 }
 export function DrugInfo({ d }: { d: Drug }) {
   const { t, x } = useT();
-  return <dl className="info">{([['forWhat', d.use], ['times', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl>;
+  return <dl className="info">{([['forWhat', d.use], ['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl>;
 }
 
 export function Meds() {
@@ -53,9 +53,9 @@ export function AddMed() {
     {typed && <Alerts list={alerts} known={!!d} />}
     {stop && <label className="tick"><input type="checkbox" checked={aware} onChange={e => setAware(e.target.checked)} />{t('doctorKnows')}</label>}
     <div className="grid2"><Field label={t('dose')}><input id="med-dose" value={dose} onChange={e => setDose(e.target.value)} /></Field>
-      <Field label={t('times')}><select value={food ?? d?.food ?? 'any'} onChange={e => setFood(e.target.value as Food)}>{(Object.keys(FOOD) as Food[]).map(f => <option key={f} value={f}>{x(FOOD[f])}</option>)}</select></Field></div>
-    <div className="row times">{times.map((v, i) => <span key={i}><input type="time" aria-label={`${t('times')} ${i + 1}`} value={v} onChange={e => setTimes(ts => ts.map((q, j) => j === i ? e.target.value : q))} />{times.length > 1 && <button className="plain" aria-label={`${t('remove')} ${v}`} onClick={() => setTimes(ts => ts.filter((_, j) => j !== i))}>×</button>}</span>)}
-      {times.length < 6 && <button onClick={() => setTimes(ts => [...ts, ['20:00', '14:00', '22:00', '11:00', '17:00'][ts.length - 1]])}><Icon n="plus" />{t('addTime')}</button>}</div>
+      <Field label={t('food')}><select value={food ?? d?.food ?? 'any'} onChange={e => setFood(e.target.value as Food)}>{(Object.keys(FOOD) as Food[]).map(f => <option key={f} value={f}>{x(FOOD[f])}</option>)}</select></Field></div>
+    <fieldset><legend>{t('times')}</legend><div className="row times">{times.map((v, i) => <span key={i}><input type="time" aria-label={`${t('times')} ${i + 1}`} value={v} onChange={e => setTimes(ts => ts.map((q, j) => j === i ? e.target.value : q))} />{times.length > 1 && <button className="plain" aria-label={`${t('remove')} ${v}`} onClick={() => setTimes(ts => ts.filter((_, j) => j !== i))}>×</button>}</span>)}
+      {times.length < 6 && <button onClick={() => setTimes(ts => [...ts, ['20:00', '14:00', '22:00', '11:00', '17:00'][ts.length - 1]])}><Icon n="plus" />{t('addTime')}</button>}</div></fieldset>
     <div className="grid2"><Field label={t('startDay')}><input type="date" value={start} onChange={e => setStart(e.target.value)} /></Field><Field label={t('endDay')}><input type="date" min={start} value={end} onChange={e => setEnd(e.target.value)} /></Field></div>
     <button className="main" disabled={!ok} onClick={add}>{t('save')}</button>
     {d && <DrugInfo d={d} />}</>;

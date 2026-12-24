@@ -76,7 +76,7 @@ export const UI = {
   // body
   bodyWhy: ['Touch a part to see what it means.', 'मतलब जानने के लिए अंग छुएँ।', 'பொருள் அறிய ஒரு பகுதியைத் தொடுங்கள்.'], notTested: ['Not tested', 'जाँच नहीं हुई', 'பரிசோதிக்கவில்லை'],
   // meds
-  addMed: ['Add a medicine', 'दवा जोड़ें', 'மருந்து சேர்'], medName: ['Medicine name', 'दवा का नाम', 'மருந்தின் பெயர்'], dose: ['Dose on the prescription', 'पर्ची पर लिखी मात्रा', 'சீட்டில் உள்ள அளவு'], times: ['Times', 'समय', 'நேரங்கள்'], addTime: ['Add a time', 'समय जोड़ें', 'நேரம் சேர்'],
+  addMed: ['Add a medicine', 'दवा जोड़ें', 'மருந்து சேர்'], medName: ['Medicine name', 'दवा का नाम', 'மருந்தின் பெயர்'], dose: ['Dose on the prescription', 'पर्ची पर लिखी मात्रा', 'சீட்டில் உள்ள அளவு'], food: ['Food', 'खाना', 'உணவு'], times: ['Times', 'समय', 'நேரங்கள்'], addTime: ['Add a time', 'समय जोड़ें', 'நேரம் சேர்'],
   startDay: ['Start', 'शुरू', 'தொடக்கம்'], endDay: ['Last day (blank = ongoing)', 'आखिरी दिन (खाली = जारी)', 'கடைசி நாள் (காலி = தொடரும்)'], ongoing: ['ongoing', 'जारी', 'தொடரும்'], until: ['until', 'तक', 'வரை'],
   noMeds: ['No medicines added yet.', 'अभी कोई दवा नहीं जोड़ी गई।', 'இன்னும் மருந்து சேர்க்கப்படவில்லை.'], finished: ['Finished', 'पूरी हुई', 'முடிந்தவை'],
   stop: ['Do not take without asking your doctor', 'डॉक्टर से पूछे बिना न लें', 'மருத்துவரிடம் கேட்காமல் எடுக்காதீர்கள்'], stopCurrent: ['Call your doctor about this today. Do not stop on your own.', 'आज ही डॉक्टर से इस बारे में पूछें। खुद बंद न करें।', 'இன்றே மருத்துவரிடம் கேளுங்கள். நீங்களே நிறுத்தாதீர்கள்.'], about: ['About this medicine', 'इस दवा के बारे में', 'இந்த மருந்து பற்றி'], care: ['Take care', 'सावधान रहें', 'கவனம்'], clear: ['No problem found in our list', 'हमारी सूची में कोई समस्या नहीं मिली', 'எங்கள் பட்டியலில் பிரச்சனை இல்லை'],

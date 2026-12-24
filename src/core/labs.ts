@@ -9,7 +9,7 @@ import type { L, Profile, Report, Result } from './types';
 
 export type Region = 'brain' | 'thyroid' | 'lungs' | 'heart' | 'liver' | 'pancreas' | 'kidneys' | 'blood' | 'bones';
 export type Tier = 'ok' | 'improve' | 'urgent';
-type Range = readonly [number | null, number | null];
+export type Range = readonly [number | null, number | null];
 
 export interface LabTest {
   id: string; region: Region; unit: string; name: L; what: L; lo?: L; hi?: L;
@@ -184,6 +184,26 @@ export interface Verdict { tier: Tier | null; dir: 'lo' | 'hi' | null }
 export const needsPrintedRange = (p: Pick<Profile, 'dob' | 'conditions'>, on: string) =>
   ageYears(p.dob, on) < 18 || p.conditions.includes('pregnant');
 
+/** The healthy range used for this reading: the stricter of ours and the one printed on the report. */
+export function healthyRange(r: Result, p: Pick<Profile, 'sex' | 'dob' | 'conditions'>, on: string): Range {
+  const t = TEST[r.test], [lo, hi] = needsPrintedRange(p, on) ? [null, null] : okRange(t, p);
+  // Low creatinine, urea etc. are not a worry even when the lab prints a lower limit.
+  const strict = (a: number | null, b: number | undefined, pick: (x: number, y: number) => number) => b == null ? a : a == null ? b : pick(a, b);
+  return [t.lo ? strict(lo, r.refLo, Math.max) : lo, t.hi ? strict(hi, r.refHi, Math.min) : hi];
+}
+
+/** Where a value sits on a 0-100 bar, and which part of the bar is healthy. Null when there is no usable range. */
+export function place(v: number, [lo, hi]: Range): { from: number; to: number; at: number } | null {
+  const end = (x: number) => Math.min(98, Math.max(2, x));
+  if (lo != null && hi != null) {
+    if (lo >= hi) return null;
+    return { from: 33, to: 67, at: end(33 + 34 * (v - lo) / (hi - lo)) };
+  }
+  if (hi != null && hi > 0) return { from: 0, to: 60, at: end(60 * v / hi) };
+  if (lo != null && lo > 0) return { from: 40, to: 100, at: end(40 * v / lo) };
+  return null;
+}
+
 /**
  * The three-tier rule. Two sources can disagree (our range and the one printed on the
  * report); the more cautious one always wins, so a misread range can never turn a bad
@@ -196,12 +216,9 @@ export function judge(r: Result, p: Pick<Profile, 'sex' | 'dob' | 'conditions'>,
     if (t.crit[0] != null && v <= t.crit[0]) return { tier: 'urgent', dir: 'lo' };
     if (t.crit[1] != null && v >= t.crit[1]) return { tier: 'urgent', dir: 'hi' };
   }
-  const [lo, hi] = special ? [null, null] : okRange(t, p);
-  // Low creatinine, urea etc. are not a worry even when the lab prints a lower limit.
-  const below = (lo != null && v < lo) || (!!t.lo && r.refLo != null && v < r.refLo);
-  const above = (hi != null && v > hi) || (!!t.hi && r.refHi != null && v > r.refHi);
-  if (below) return { tier: 'improve', dir: 'lo' };
-  if (above) return { tier: 'improve', dir: 'hi' };
+  const [lo, hi] = healthyRange(r, p, on);
+  if (lo != null && v < lo) return { tier: 'improve', dir: 'lo' };
+  if (hi != null && v > hi) return { tier: 'improve', dir: 'hi' };
   if (special && r.refLo == null && r.refHi == null) return { tier: null, dir: null };
   return { tier: 'ok', dir: null };
 }

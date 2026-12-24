@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppCtx, Icon, LangCtx, useT, type App } from './ctx';
+import { AppCtx, Icon, LangCtx, Mark, useT, type App } from './ctx';
 import { initStore, Vault } from './core/vault';
 import { LANGS, MAX_PROFILES, type Data, type Lang } from './core/types';
+import { ageYears } from './core/dates';
 import { Lock } from './views/Lock';
 import { Home } from './views/Home';
 import { AddReport, Reports } from './views/Reports';
@@ -80,15 +81,17 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   if (person && doctorUntil) return <AppCtx value={app}><DoctorView until={doctorUntil} /></AppCtx>;
   if (!person) return <AppCtx value={app}><main className="page"><Person first /></main></AppCtx>;
 
+  // The vaccine schedule is for children; switching to an adult goes back to their own page.
+  const shown = screen === 'vaccines' && ageYears(person.dob) >= 18 ? 'home' : screen;
   const view = {
     home: <Home />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
     lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />,
-  }[screen] ?? <Home />;
-  const tab = screen === 'add-report' ? 'reports' : ['add-med', 'lookup'].includes(screen) ? 'meds' : screen;
+  }[shown] ?? <Home />;
+  const tab = screen === 'add-report' ? 'reports' : ['add-med', 'lookup'].includes(screen) ? 'meds' : shown;
 
   return <AppCtx value={app}>
     <header className="top">
-      <button className="brand" onClick={() => go('home')}>Vitalis</button>
+      <button className="brand" onClick={() => go('home')}><Mark />Vitalis</button>
       <button className="gear" onClick={() => go('options')} aria-label={t('settings')}><Icon n="gear" /></button>
       <nav className="people" aria-label={t('people')}>
         {data.profiles.map(p => <button key={p.id} aria-pressed={p.id === person.id} onClick={() => { setWho(p.id); if (/^(add-|edit-|new-)/.test(screen)) go('home'); }}>{p.name}</button>)}
@@ -96,7 +99,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
       </nav>
     </header>
     {failed && <p className="bar" role="alert">{t('saveFail')}</p>}
-    <main className={`page ${screen}`}>{view}<p className="fine">{t('disclaimer')}</p></main>
+    <main className={`page ${shown}`}>{view}<p className="fine">{t('disclaimer')}</p></main>
     <nav className="tabs">{TABS.map(([s, i]) => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => go(s)}><Icon n={i} /><span>{t(s)}</span></button>)}</nav>
   </AppCtx>;
 }

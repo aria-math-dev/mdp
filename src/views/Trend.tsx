@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Badge, fmt, useT } from '../ctx';
-import { okRange, needsPrintedRange, type LabTest, type Reading } from '../core/labs';
+import { Dots, fmt, rangeText, useT } from '../ctx';
+import { healthyRange, type LabTest, type Reading } from '../core/labs';
+import { TIER } from '../i18n';
 import { parse } from '../core/dates';
 import type { Profile } from '../core/types';
 
@@ -12,17 +13,17 @@ export function Trend({ test, list, person }: { test: LabTest; list: Reading[]; 
   const box = useRef<HTMLDivElement>(null), [w, setW] = useState(300), [sel, setSel] = useState(list.length - 1);
   useEffect(() => { const ro = new ResizeObserver(e => setW(e[0].contentRect.width)); ro.observe(box.current!); return () => ro.disconnect(); }, []);
   const cur = list[Math.min(sel, list.length - 1)], last = list[list.length - 1];
-  const [lo, hi] = needsPrintedRange(person, last.date) ? [last.refLo ?? null, last.refHi ?? null] : okRange(test, person);
+  const [lo, hi] = healthyRange(last, person, last.date);
   const vs = [...list.map(r => r.value), ...(lo != null ? [lo] : []), ...(hi != null ? [hi] : [])];
   const min = Math.min(...vs), max = Math.max(...vs), pad = (max - min || max || 1) * 0.12;
   const y = (v: number) => TOP + (H - TOP - BOTTOM) * (1 - (v - min + pad) / (max - min + 2 * pad));
   const t0 = +parse(list[0].date), t1 = +parse(last.date), X = (r: Reading) => t1 === t0 ? w / 2 : LEFT + (w - LEFT - RIGHT) * (+parse(r.date) - t0) / (t1 - t0);
   const yTop = hi != null ? y(hi) : TOP - 8, yBot = lo != null ? y(lo) : H - BOTTOM + 6;
-  const range = lo != null && hi != null ? `${fmt(lo)}–${fmt(hi)}` : hi != null ? `≤ ${fmt(hi)}` : lo != null ? `≥ ${fmt(lo)}` : null;
+  const range = rangeText([lo, hi]);
 
   return <article className="trend" ref={box}>
     <div className="line"><h3>{x(test.name)}</h3><span className="value">{fmt(cur.value)} <small>{test.unit}</small></span></div>
-    <p className="meta">{cur.tier && <Badge tier={cur.tier} />}<span>{day(cur.date)}</span>{range && <span>{t('healthy')} {range}</span>}</p>
+    <p className="meta">{cur.tier && <><Dots tier={cur.tier} /><span>{x(TIER[cur.tier])}</span></>}<span>{day(cur.date)}</span>{range && <span>{t('healthy')} {range}</span>}</p>
     {list.length > 1 ? <svg width={w} height={H} role="group" aria-label={x(test.name)}>
       {range && <rect className="band" x="0" width={w} y={yTop} height={Math.max(yBot - yTop, 2)} />}
       <polyline points={list.map(r => `${X(r)},${y(r.value)}`).join(' ')} />

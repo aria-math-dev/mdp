@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Head, ResultRow, useApp, useT } from '../ctx';
+import { Dots, Head, ResultRow, useApp, useT } from '../ctx';
 import { REGION, TIER } from '../i18n';
 import { latest, rank, TEST, worst, type Region } from '../core/labs';
 
@@ -34,7 +34,7 @@ export function Body() {
           {PARTS[r].map(d => <path key={d} d={d} />)}</g>)}
       </svg>
       <div>
-        <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => setSel(r)}>{k ? <Badge tier={k} /> : <span className="badge none">–</span>}<b>{x(REGION[r])}</b></button>; })}</div>
+        <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => setSel(r)}><Dots tier={k} /><span><b>{x(REGION[r])}</b><small>{k ? x(TIER[k]) : t('notTested')}</small></span></button>; })}</div>
         <section aria-live="polite"><h2>{x(REGION[sel])}</h2>{by(sel).length ? <ul className="results">{by(sel).map(r => <ResultRow key={r.test} r={r} />)}</ul> : <p className="muted">{t('notTested')}</p>}</section>
       </div>
     </div></>;
