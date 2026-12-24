@@ -45,7 +45,7 @@ const DRAW: Record<Scene, () => React.ReactNode> = {
   clot: () => <>{dots(8, mid)}<g className="clump">{row(9).map(i => <circle key={i} cx={148 + (i % 3) * 15} cy={52 + Math.floor(i / 3) * 18} r="10" />)}</g>{TUBE}</>,
   fat: () => <>{dots(7, mid)}{TUBE}<g className="lump"><path className="l1" d="M95 34c20 0 24 26 55 26s36-26 58-26Z" /><path className="l2" d="M120 106c18 0 26-22 52-22s34 22 54 22Z" /></g></>,
   sugar: () => <>{dots(5, mid)}<g className="cubes">{row(16).map(i => <rect key={i} x={20 + (i * 53) % 280} y={42 + (i * 23) % 50} width="10" height="10" rx="2" style={{ transitionDelay: `${i * .05}s` }} />)}</g>{TUBE}</>,
-  block: () => <><g className="flow signal">{row(4).map(i => <circle key={i} cx={0} cy={50 + i * 14} r="6" style={{ '--i': i / 4 } as React.CSSProperties} />)}</g><circle className="cell" cx="280" cy="70" r="46" /><rect className="shield" x="196" y="22" width="16" height="96" rx="8" /></>,
+  block: () => <><g className="flow signal">{row(4).map(i => <circle key={i} cx={0} cy={50 + i * 14} r="6" style={{ '--i': i / 4 } as React.CSSProperties} />)}</g><circle className="cell" cx="262" cy="70" r="46" /><circle className="nucleus" cx="268" cy="72" r="17" /><rect className="shield" x="192" y="22" width="16" height="96" rx="8" /></>,
   boost: () => <><path className="nerve" d="M-10 10H70a26 26 0 0 1 26 26v68a26 26 0 0 1-26 26H-10ZM330 10H250a26 26 0 0 0-26 26v68a26 26 0 0 0 26 26h80Z" /><g className="cross">{row(9).map(i => <circle key={i} className={i > 2 ? 'more' : ''} cx={104} cy={26 + i * 11} r="5" style={{ animationDelay: `${-i * .37}s` }} />)}</g></>,
   calm: () => <><polyline className="storm" points={row(41).map(i => `${i * 8},${70 + (i % 2 ? -1 : 1) * (18 + (i * 29) % 38)}`).join(' ')} /><path className="wave" d={`M0 70${row(4).map(() => 'q20-22 40 0t40 0').join('')}`} /></>,
   beat: () => <><path className="fast" d={`M0 80${row(8).map(() => 'h10l6-46 8 66 6-20h10').join('')}`} /><path className="steady" d={`M0 80${row(4).map(() => 'h26l8-50 10 72 8-22h28').join('')}`} /></>,
@@ -62,8 +62,8 @@ export function SeeIt({ w }: { w: Work }) {
   const pick = (v: boolean) => { setAuto(false); setOn(v); };
   const tier = (r: Region) => w.acts.includes(r) ? 'ok' : w.harms.includes(r) ? 'improve' : null;
   const list = (k: 'acts' | 'harms', l: Place[]) => l.length > 0 && <div className={k}><dt>{x(WORDS[k])}</dt><dd>{l.map(p => x(place(p))).join(', ')}</dd></div>;
-  return <section className="seeit"><div className="act"><h2>{x(WORDS.title)}</h2>
-      <svg className={`scene ${w.scene} ${on ? 'on' : ''}`} viewBox="0 0 320 140" aria-hidden="true">{DRAW[w.scene]()}</svg>
+  return <section className="seeit"><div className="act"><h2>{x(WORDS.title)}</h2><div className="stage">
+      <svg className={`scene ${w.scene} ${on ? 'on' : ''}`} viewBox="0 0 320 140" aria-hidden="true">{DRAW[w.scene]()}</svg></div>
       <div className="switch" role="group" aria-label={x(WORDS.title)}><button aria-pressed={!on} onClick={() => pick(false)}>{x(WORDS.off)}</button><button aria-pressed={on} onClick={() => pick(true)}>{x(WORDS.on)}</button></div>
       <div className="says">{SAY[w.scene].map((s, i) => <p key={i} className={+on === i ? 'now-on' : ''} aria-hidden={+on !== i}>{x(s)}</p>)}</div><small>{x(WORDS.note)}</small></div>
     <div className="inbody"><Figure tier={tier} /><div><h2>{x(WORDS.body)}</h2><dl>{list('acts', w.acts)}{list('harms', w.harms)}</dl></div></div></section>;

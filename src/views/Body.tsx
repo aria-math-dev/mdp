@@ -15,23 +15,25 @@ export function Figure({ tier, sel, pick }: { tier: (r: Region) => Tier | null; 
   const tap = (r: Region) => pick && { role: 'button', tabIndex: 0, 'aria-pressed': sel === r, 'aria-label': `${x(REGION[r])}: ${tier(r) ? x(TIER[tier(r)!]) : t('notTested')}`,
   onClick: () => pick(r), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } } };
   return <svg viewBox="20 0 200 330" {...(pick ? { role: 'group', 'aria-label': t('body') } : { 'aria-hidden': true })}>
-      <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient><mask id="edge" maskUnits="userSpaceOnUse" x="20" y="0" width="200" height="330"><rect x="20" width="200" height="330" fill="url(#fade)" /></mask></defs>
-      <g mask="url(#edge)"><path className="figure" d={FIGURE} />
+      <defs><linearGradient id="skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="skin-a" /><stop offset=".5" className="skin-b" /><stop offset="1" className="skin-a" /></linearGradient>
+        <filter id="round" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b" /><feDiffuseLighting in="b" surfaceScale="3.2" diffuseConstant="1.15" lightingColor="#fff" result="l"><feDistantLight azimuth="235" elevation="52" /></feDiffuseLighting><feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="1" k2=".12" result="c" /><feComposite in="c" in2="SourceAlpha" operator="in" /></filter><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".84" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient><mask id="edge" maskUnits="userSpaceOnUse" x="20" y="0" width="200" height="330"><rect x="20" width="200" height="330" fill="url(#fade)" /></mask></defs>
+      <g mask="url(#edge)"><path className="figure" d={FIGURE} fill="url(#skin)" />
       {ORDER.map(r => <g key={r} className={`organ ${tier(r) ?? 'none'} ${sel === r ? 'sel' : ''}`} {...tap(r)}>
         {r === 'blood' ? VESSELS.map((d, i) => <path key={d} className="vessel" d={d} strokeWidth={i ? 2.5 : 5} />)
-          : <g transform={ORGANS[r][1]}>{ORGANS[r][0].map(d => <path key={d} d={d} />)}</g>}</g>)}</g>
+          : <g className="solid" transform={ORGANS[r][1]}>{ORGANS[r][0].map(d => <path key={d} d={d} />)}</g>}</g>)}</g>
     </svg>;
 }
 
 export const Body = () => { const { t } = useT(); return <><Head title={t('body')} sub={t('bodyWhy')} /><BodyMap /></>; };
 
-export function BodyMap() {
+/** `calm`: open on a part that is not urgent, where the page has already said what is. */
+export function BodyMap({ calm = false }: { calm?: boolean }) {
   const { data, person } = useApp(), { t, x } = useT();
   const list = latest(data.reports, person);
   const by = (r: Region) => list.filter(q => TEST[q.test].region === r);
   const tier = (r: Region) => worst(by(r).map(q => q.tier));
   const sorted = [...ORDER].sort((a, b) => rank(tier(b)) - rank(tier(a)));
-  const [sel, setSel] = useState<Region>(sorted[0]), out = useRef<HTMLElement>(null);
+  const [sel, setSel] = useState<Region>((calm && sorted.find(r => tier(r) && tier(r) !== 'urgent')) || sorted[0]), out = useRef<HTMLElement>(null);
   const pick = (r: Region) => { setSel(r); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' })); };
   return <div className="bodymap">
       <Figure tier={tier} sel={sel} pick={pick} />

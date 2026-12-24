@@ -46,9 +46,10 @@ export const Mark = () => <svg className="mark" viewBox="0 0 120 100" aria-hidde
 export const Lead = ({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) =>
   <div className="lead"><h2>{title}</h2>{children && <div className="row">{children}</div>}{sub && <p>{sub}</p>}</div>;
 
-export const Head = ({ title, sub, back, children }: { title: string; sub?: string; back?: () => void; children?: ReactNode }) => {
+/** The opening of every page: a full-width band. `tone` colours it by what was found; `aside` is its right half. */
+export const Head = ({ title, sub, back, children, tone = '', aside }: { title: string; sub?: string; back?: () => void; children?: ReactNode; tone?: string; aside?: ReactNode }) => {
   const { t } = useT();
-  return <div className="head">{back && <button className="plain" onClick={back}><Icon n="back" />{t('back')}</button>}<h1>{title}</h1>{sub && <p>{sub}</p>}{children}</div>;
+  return <div className={`head ${tone} ${aside ? 'two' : ''}`}><div>{back && <button className="plain back" onClick={back}><Icon n="back" />{t('back')}</button>}<h1>{title}</h1>{sub && <p>{sub}</p>}{children && <div className="row">{children}</div>}</div>{aside && <div className="aside">{aside}</div>}</div>;
 };
 
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) =>

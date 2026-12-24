@@ -44,7 +44,7 @@ export function Home() {
       <Lead title={t('yourResults')}><button className="go" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button>{link('reports', 'allReports')}</Lead>
       <div className="groups">{([null, 'improve', 'ok'] as const).map(k => rows(k).length > 0 && <div key={k ?? 'none'} id={`tier-${k}`} className={`group ${k ?? ''}`}>{k && <h3>{x(TIER[k])}</h3>}<ul className="results">{rows(k).map(r => <ResultRow key={r.test} r={r} />)}</ul></div>)}</div>
     </section>}
-    {list.length > 0 && <section id="at-body"><Lead title={t('bodyTitle')} sub={t('bodyWhy')} /><BodyMap key={person.id} /></section>}
+    {list.length > 0 && <section id="at-body"><Lead title={t('bodyTitle')} sub={t('bodyWhy')} /><BodyMap key={person.id} calm /></section>}
     {child && <section><Lead title={t('vaccines')}>{link('vaccines', 'seeAll')}</Lead>
       <div><p>{vax.length ? <><b>{vax.length}</b> {t('vaxLeft')}: {vax.slice(0, 4).map(r => r.v.name).join(', ')}{vax.length > 4 && ' …'}</> : t('vaxWhy')}</p></div></section>}
     <section id="at-sos"><Lead title={t('sos')} sub={t('sosWhy')} /><EmergencyCard /></section>
