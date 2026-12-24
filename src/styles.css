@@ -11,7 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 var(--sans);o
 h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0}ul{list-style:none}
 h1,h2,h3,.value,.tiers .n{font-family:var(--head)}
 h1,h2{font-weight:700;line-height:1.25;text-wrap:balance}.top .brand,.word{font-family:var(--serif);font-style:italic;font-weight:700;line-height:1.2}
-h1{font-size:1.65rem;letter-spacing:-.01em}h2{font-size:1.15rem}h3{font-size:1.06rem}
+h1{font-size:1.65rem;letter-spacing:-.01em;overflow-wrap:anywhere}h2{font-size:1.15rem}h3{font-size:1.06rem}
 small{font-size:.86rem}.muted,small{color:var(--soft)}
 .icon{width:1.4em;height:1.4em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button,.button,input,select,textarea{font:inherit;color:inherit}
@@ -275,3 +275,29 @@ to{stroke-dashoffset:0}
 .home .rise{animation:none!important;opacity:1!important}
 .home .duo{display:block}
 }
+
+/* How a medicine works: a moving picture and the body it acts on */
+.seeit{display:grid;gap:28px 40px;margin:8px 0 12px}.seeit .act{display:grid;gap:12px;align-content:start}@media(min-width:760px){.seeit{grid-template-columns:3fr 2fr}}
+.scene{width:100%;max-width:560px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.scene *{transition:transform .9s,opacity .7s,fill .7s,stroke-width .9s,height .9s}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:560px}.switch [aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on)}
+.says{display:grid;max-width:560px}.says p{grid-area:1/1;visibility:hidden}.says .now-on{visibility:visible}
+.inbody{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:20px;align-items:center}.inbody>svg{width:100%;max-height:250px}.inbody .organ{cursor:default}.inbody dl{display:grid;gap:12px;margin-top:10px}.inbody dt{display:flex;gap:8px;align-items:center}.inbody dt::before{content:'';flex:none;width:12px;height:12px;border-radius:50%;background:var(--ok)}.inbody .harms dt::before{background:var(--improve);border-radius:2px}
+.flow circle{fill:var(--urgent);--t:3.4s;animation:flow var(--t) linear infinite;animation-delay:calc(var(--i)*var(--t)*-1)}@keyframes flow{from{transform:translateX(-14px)}to{transform:translateX(334px)}}
+.scene.airway .flow circle{fill:#6bb7d6}.scene.urine .flow circle{fill:#d9a93a}.scene[class*=bowel] .flow circle{fill:#9a6b45}
+.wall{fill:var(--edge)}.vessel .up,.airway .up,.urine .up{transform:translateY(20px)}.vessel .down,.airway .down,.urine .down{transform:translateY(-20px)}.scene.on .wall{transform:none}
+.airway:not(.on) .flow circle:not(:nth-child(3n+2)),.urine:not(.on) .flow circle:not(:nth-child(3n+2)){opacity:0}
+.clump circle{fill:var(--alarm);stroke:var(--urgent);stroke-width:3}.clot.on .clump{opacity:0}.clot:not(.on) .flow{opacity:.25}
+.lump path{fill:#d9b65a}.fat.on .l1{transform:translateY(-12px)}.fat.on .l2{transform:translateY(10px)}
+.cubes rect{fill:#fff;stroke:#a88b52;stroke-width:1.500}.sugar.on .cubes rect:not(:nth-child(4n)){opacity:0;transform:translateY(-30px)}
+.signal circle{fill:var(--improve)}.cell{fill:var(--alarm);stroke:var(--urgent);stroke-width:3}.block.on .cell{fill:var(--panel);stroke:var(--ok)}.shield{fill:var(--ok);transform:translateY(-150px)}.block.on .shield{transform:none}.block.on .signal circle{animation-name:halt}@keyframes halt{from{transform:translateX(-14px)}70%{transform:translateX(188px);opacity:1}to{transform:translateX(120px);opacity:0}}
+.nerve{fill:var(--edge)}.cross circle{fill:var(--ok);animation:cross 2.6s ease-in-out infinite}@keyframes cross{0%{transform:none;opacity:0}20%,80%{opacity:1}to{transform:translateX(112px);opacity:0}}.boost:not(.on) .more{visibility:hidden}
+.storm,.wave,.fast,.steady{fill:none;stroke:var(--urgent);stroke-width:3;stroke-linejoin:round}.wave,.steady{stroke:var(--ok);opacity:0}.scene.on .storm,.scene.on .fast{opacity:0}.scene.on .wave,.scene.on .steady{opacity:1}
+.storm{animation:jitter .3s steps(2) infinite}@keyframes jitter{50%{transform:translateY(6px) scaleY(.92)}}.fast{stroke-dasharray:60 14;animation:run .9s linear infinite}.steady{stroke-dasharray:90 10;animation:run 2.4s linear infinite}@keyframes run{to{stroke-dashoffset:-100}}
+.jar{fill:none;stroke:var(--edge);stroke-width:5;stroke-linecap:round}.mark-line{stroke:var(--soft);stroke-width:2;stroke-dasharray:6 6}.fill{fill:#6bb7d6;transform-box:fill-box;transform-origin:50% 100%}.water.on .fill,.lower.on .fill,.acid.on .fill{transform:scaleY(.46)}.acid .fill{fill:#b9c94a}.lower .fill{fill:var(--improve)}.lower.on .fill,.refill.on .fill{fill:var(--ok)}.refill .fill{fill:var(--improve);transform:scaleY(.18)}.refill.on .fill{transform:scaleY(.5)}
+.germs path,.germs circle{fill:var(--improve);animation:grow 2.2s ease-in-out infinite alternate}.cells .germs circle{fill:var(--urgent)}@keyframes grow{to{scale:1.180}}.scene.on .germs :is(path,circle):not(.last){opacity:0;transform:scale(.3)}.scene.on .germs .last{animation:none;opacity:.45}
+.sore{fill:var(--urgent);opacity:.7;transform-box:fill-box;transform-origin:center;animation:grow 1.200s ease-in-out infinite alternate}.core{fill:var(--panel)}.swell.on .sore{transform:scale(.58);fill:var(--ok);animation:none}
+.struts path{stroke:var(--ink);stroke-width:3;stroke-linecap:round;opacity:.55}.bone.on .struts path{stroke-width:9;opacity:.9}
+.bowelFast:not(.on) .flow circle{--t:40s}.bowelFast.on .flow circle{opacity:.75}.bowelSlow:not(.on) .flow circle{--t:1.200s}.bowelSlow.on .flow circle{--t:9s}
+@media(prefers-reduced-motion:reduce){.flow circle:nth-child(n){translate:calc(20px + 300px*var(--i))}}
+@media print{.seeit{display:none}}
+.ages li{overflow-wrap:anywhere}
