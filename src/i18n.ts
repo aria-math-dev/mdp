@@ -61,6 +61,7 @@ export const UI = {
   dosesToday: ['Medicines today', 'आज की दवाएँ', 'இன்றைய மருந்துகள்'], noDoses: ['No medicines to take today.', 'आज कोई दवा नहीं।', 'இன்று மருந்து இல்லை.'],
   taken: ['Taken', 'ले ली', 'எடுத்தாயிற்று'], late: ['Late', 'देर हो गई', 'தாமதம்'],
   vaccines: ['Vaccines', 'टीके', 'தடுப்பூசிகள்'], seeAll: ['See all', 'सब देखें', 'அனைத்தும்'],
+  allMeds: ['All medicines', 'सभी दवाएँ', 'எல்லா மருந்துகளும்'], allReports: ['Reports and trends', 'रिपोर्ट और बदलाव', 'அறிக்கைகளும் மாற்றங்களும்'], yourResults: ['What your results say', 'आपके नतीजे क्या कहते हैं', 'உங்கள் முடிவுகள் சொல்வது'],
   // people
   people: ['Family', 'परिवार', 'குடும்பம்'], addPerson: ['Add a person', 'व्यक्ति जोड़ें', 'நபரைச் சேர்'], firstPerson: ['Who is this for?', 'यह किसके लिए है?', 'இது யாருக்காக?'],
   name: ['Name', 'नाम', 'பெயர்'], dob: ['Date of birth', 'जन्म तिथि', 'பிறந்த தேதி'], sex: ['Sex', 'लिंग', 'பாலினம்'], female: ['Female', 'महिला', 'பெண்'], male: ['Male', 'पुरुष', 'ஆண்'],

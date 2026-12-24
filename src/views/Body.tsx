@@ -23,7 +23,9 @@ export function Figure({ tier, sel, pick }: { tier: (r: Region) => Tier | null; 
     </svg>;
 }
 
-export function Body() {
+export const Body = () => { const { t } = useT(); return <><Head title={t('body')} sub={t('bodyWhy')} /><BodyMap /></>; };
+
+export function BodyMap() {
   const { data, person } = useApp(), { t, x } = useT();
   const list = latest(data.reports, person);
   const by = (r: Region) => list.filter(q => TEST[q.test].region === r);
@@ -31,12 +33,11 @@ export function Body() {
   const sorted = [...ORDER].sort((a, b) => rank(tier(b)) - rank(tier(a)));
   const [sel, setSel] = useState<Region>(sorted[0]), out = useRef<HTMLElement>(null);
   const pick = (r: Region) => { setSel(r); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' })); };
-  return <><Head title={t('body')} sub={t('bodyWhy')} />
-    <div className="bodymap">
+  return <div className="bodymap">
       <Figure tier={tier} sel={sel} pick={pick} />
       <div>
-        <section ref={out} className="part" aria-live="polite"><h2>{x(REGION[sel])}</h2>{tier(sel) === 'urgent' && <p className="now">{t('callNow')}</p>}{by(sel).length ? <ul className="results">{by(sel).map(r => <ResultRow key={r.test} r={r} />)}</ul> : <p className="muted">{t('notTested')}</p>}</section>
+        <section ref={out} className="part" aria-live="polite"><h3 className="big">{x(REGION[sel])}</h3>{tier(sel) === 'urgent' && <p className="now">{t('callNow')}</p>}{by(sel).length ? <ul className="results">{by(sel).map(r => <ResultRow key={r.test} r={r} />)}</ul> : <p className="muted">{t('notTested')}</p>}</section>
         <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => pick(r)}><Dots tier={k} /><span><b>{x(REGION[r])}</b><small>{k ? x(TIER[k]) : t('notTested')}</small></span></button>; })}</div>
       </div>
-    </div></>;
+    </div>;
 }

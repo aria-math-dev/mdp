@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
+import { Beat, Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
 import { healthyRange, judge, latest, TEST, worst } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
@@ -56,11 +56,7 @@ export function Welcome({ languages, onDemo, busy, children }: { languages: Reac
       <div className="pitch"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
         <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><button onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
         <small>{t('demoPass')}</small></div>
-      {/* One heartbeat through the three dots of the logo. */}
-      <svg className="beat" viewBox="0 0 1200 200" aria-hidden="true">
-        <path pathLength="1" d="M0 120H210l22-26 22 26h40l16 24 34-116 34 150 20-58h210l22-26 22 26h40l16 24 34-104 34 138 20-58h170l22-26 22 26h40l16 24 34-116 34 150 20-58h200" />
-        <circle className="ok" cx="344" cy="28" r="9" /><circle className="improve" cx="742" cy="40" r="9" /><circle className="urgent" cx="1100" cy="28" r="9" />
-      </svg>
+      <Beat />
     </section>
     <section className="wide split rise">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
     <section className="wide rise"><h2>{t('stepsTitle')}</h2>

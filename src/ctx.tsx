@@ -42,6 +42,16 @@ export const Mark = () => <svg className="mark" viewBox="0 0 120 100" aria-hidde
   <g stroke="#fffbdd" strokeWidth="5"><circle cx="20" cy="20" r="14" fill="#4cc07f" /><circle cx="60" cy="80" r="14" fill="#ffab4a" /><circle cx="100" cy="20" r="14" fill="#ff7a78" /></g>
 </svg>;
 
+/** One heartbeat through the three dots of the logo. */
+export const Beat = () => <svg className="beat" viewBox="0 0 1200 200" aria-hidden="true">
+        <path pathLength="1" d="M0 120H210l22-26 22 26h40l16 24 34-116 34 150 20-58h210l22-26 22 26h40l16 24 34-104 34 138 20-58h170l22-26 22 26h40l16 24 34-116 34 150 20-58h200" />
+        <circle className="ok" cx="344" cy="28" r="9" /><circle className="improve" cx="742" cy="40" r="9" /><circle className="urgent" cx="1100" cy="28" r="9" />
+      </svg>;
+
+/** The opening of a section on the main page: what it is, and what you can do there. */
+export const Lead = ({ icon, title, sub, children }: { icon: keyof typeof ICONS; title: string; sub?: string; children?: ReactNode }) =>
+  <div className="lead"><span className="tile"><Icon n={icon} /></span><h2>{title}</h2>{sub && <p>{sub}</p>}{children && <div className="row">{children}</div>}</div>;
+
 export const Head = ({ title, sub, back, children }: { title: string; sub?: string; back?: () => void; children?: ReactNode }) => {
   const { t } = useT();
   return <div className="head">{back && <button className="plain" onClick={back}><Icon n="back" />{t('back')}</button>}<h1>{title}</h1>{sub && <p>{sub}</p>}{children}</div>;

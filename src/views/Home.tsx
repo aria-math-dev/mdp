@@ -1,5 +1,7 @@
-import { Dots, Icon, ResultRow, useApp, useT } from '../ctx';
-import { TIER, FOOD } from '../i18n';
+import { Beat, Dots, Icon, Lead, ResultRow, useApp, useT } from '../ctx';
+import { TIER, FOOD, type Key } from '../i18n';
+import { BodyMap } from './Body';
+import { EmergencyCard } from './Emergency';
 import { latest, worst } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
 import { schedule } from '../core/vaccines';
@@ -16,29 +18,36 @@ export function Home() {
   const left = doses.filter(d => !data.taken[d.key]), next = left.find(d => d.time >= now) ?? left[0]; // the one dose to notice
   const toggle = (key: string) => update(d => { const taken = { ...d.taken }; if (taken[key]) delete taken[key]; else taken[key] = true; return { ...d, taken }; });
 
+  const link = (screen: string, label: Key) => <button onClick={() => go(screen)}>{t(label)}</button>;
+  const rows = (k: 'improve' | 'ok' | null) => list.filter(r => r.tier === k);
+
   return <>
-    <section className="hero">
+    <section className="hero" id="at-home">
       <h1>{list.length ? t(top === 'urgent' ? 'seeDoctor' : top === 'improve' ? 'someWork' : top === 'ok' ? 'allGood' : 'noTier') : t('noReport')}</h1>
       {list.length ? <>
         {top === 'urgent' && <p className="now">{t('evenWell')}</p>}
-        {top === 'urgent' && <ul className="results">{list.filter(r => r.tier === 'urgent').map(r => <ResultRow key={r.test} r={r} />)}</ul>}
-        <div className="tiers">{(top === 'urgent' ? ['improve', 'ok'] as const : ['urgent', 'improve', 'ok'] as const).map(k => {
-          const rows = list.filter(r => r.tier === k);
-          return <button key={k} className={k} onClick={() => go('reports')}><span className="n">{rows.length}</span><span><Dots tier={k} />{x(TIER[k])}</span></button>;
-        })}</div></> : <><p>{t('noReportWhy')}</p><button className="main" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></>}
+        <div className="first">
+          {top === 'urgent' && <ul className="results">{list.filter(r => r.tier === 'urgent').map(r => <ResultRow key={r.test} r={r} />)}</ul>}
+          <div className="tiers">{(top === 'urgent' ? ['improve', 'ok'] as const : ['urgent', 'improve', 'ok'] as const).map(k =>
+            <button key={k} className={k} onClick={() => document.getElementById('at-reports')?.scrollIntoView({ behavior: 'smooth' })}><span className="n">{list.filter(r => r.tier === k).length}</span><span><Dots tier={k} />{x(TIER[k])}</span></button>)}</div>
+        </div></> : <><p>{t('noReportWhy')}</p><button className="main" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></>}
+      <Beat />
     </section>
-    <div className="side">
-    <section>
-      <h2>{t('dosesToday')}</h2>
-      {doses.length ? <ul className="doses">{doses.map(({ m, time, key }) => {
+    <section id="at-meds" className="duo rise">
+      <Lead icon="meds" title={t('dosesToday')}><button className={doses.length ? 'go' : 'main'} onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button>{mine.length > 0 && link('meds', 'allMeds')}{link('lookup', 'lookup')}</Lead>
+      <div className="pane">{doses.length ? <ul className="doses">{doses.map(({ m, time, key }) => {
         const done = !!data.taken[key], late = !done && time < now;
         return <li key={key} className={done ? 'done' : key === next?.key ? 'next' : ''}><label><input type="checkbox" checked={done} onChange={() => toggle(key)} />
           <span className="time">{clock(time)}</span><span className="what"><b>{m.name} {m.dose}</b><small>{x(FOOD[m.food])}</small>{warned.has(m.id) && <small className="now">{t('stopCurrent')}</small>}</span>{done ? <em>{t('taken')}</em> : late ? <em className="late">{t('late')}</em> : null}</label></li>;
-      })}</ul> : <p>{t('noDoses')} <button className="link" onClick={() => go('add-med')}>{t('addMed')}</button></p>}
+      })}</ul> : <p>{t('noDoses')}</p>}</div>
     </section>
-    {child && <section><h2>{t('vaccines')}</h2>
-      <p>{vax.length ? <><b>{vax.length}</b> {t('vaxLeft')}: {vax.slice(0, 4).map(r => r.v.name).join(', ')}{vax.length > 4 && ' …'}</> : t('vaxWhy')}</p>
-      <button onClick={() => go('vaccines')}>{t('seeAll')}</button></section>}
-    </div>
+    {list.length > 0 && <section id="at-reports" className="rise">
+      <Lead icon="reports" title={t('yourResults')}><button className="go" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button>{link('reports', 'allReports')}</Lead>
+      <div className="groups">{([null, 'improve', 'ok'] as const).map(k => rows(k).length > 0 && <div key={k ?? 'none'} className="pane">{k && <h3><Dots tier={k} />{x(TIER[k])}</h3>}<ul className="results">{rows(k).map(r => <ResultRow key={r.test} r={r} />)}</ul></div>)}</div>
+    </section>}
+    {list.length > 0 && <section id="at-body" className="rise"><Lead icon="body" title={t('bodyTitle')} sub={t('bodyWhy')} /><BodyMap key={person.id} /></section>}
+    {child && <section className="duo rise"><Lead icon="shield" title={t('vaccines')}>{link('vaccines', 'seeAll')}</Lead>
+      <div className="pane"><p>{vax.length ? <><b>{vax.length}</b> {t('vaxLeft')}: {vax.slice(0, 4).map(r => r.v.name).join(', ')}{vax.length > 4 && ' …'}</> : t('vaxWhy')}</p></div></section>}
+    <section id="at-sos" className="duo rise"><Lead icon="sos" title={t('sos')} sub={t('sosWhy')} /><div className="stack"><EmergencyCard /></div></section>
   </>;
 }

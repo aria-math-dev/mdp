@@ -42,7 +42,8 @@ export function Root() {
   </LangCtx>;
 }
 
-const TABS = [['home', 'home'], ['reports', 'reports'], ['body', 'body'], ['meds', 'meds'], ['sos', 'sos']] as const;
+/** The main page is one long scroll; each tab is a shortcut to its section there, in page order. */
+const TABS = ['home', 'meds', 'reports', 'body', 'sos'] as const;
 const SCREENS = ['home', 'reports', 'body', 'meds', 'sos', 'add-report', 'add-med', 'lookup', 'vaccines', 'options', 'edit-person', 'new-person'];
 
 function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock: () => void }) {
@@ -52,7 +53,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   const [screen, setScreen] = useState('home');
   const [failed, setFailed] = useState(false);
   const [doctorUntil, setDoctorUntil] = useState<number | null>(null);
-  const ref = useRef(data);
+  const ref = useRef(data), jump = useRef<string | null>(null), [at, setAt] = useState<string>('home');
 
   const update = useCallback((f: (d: Data) => Data) => {
     ref.current = f(ref.current); setData(ref.current);
@@ -63,7 +64,11 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   // The phone's back button moves between screens.
   const go = useCallback((s: string) => { if (location.hash !== `#${s}`) location.hash = s; setScreen(s); scrollTo(0, 0); }, []);
   useEffect(() => {
-    const f = () => { const s = location.hash.slice(1); setScreen(SCREENS.includes(s) ? s : 'home'); scrollTo(0, 0); };
+    const f = () => {
+      const s = location.hash.slice(1), id = jump.current; jump.current = null;
+      setScreen(SCREENS.includes(s) ? s : 'home');
+      if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView()); else scrollTo(0, 0);
+    };
     history.replaceState(null, '', '#home');
     addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
   }, []);
@@ -80,6 +85,16 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
     return () => { events.forEach(e => removeEventListener(e, touch)); document.removeEventListener('visibilitychange', look); clearInterval(id); };
   }, [lock]);
 
+  // Which section of the main page is on screen.
+  useEffect(() => {
+    const look = () => {
+      const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const seen = TABS.filter(s => { const e = document.getElementById(`at-${s}`); return e && (end || e.getBoundingClientRect().top < innerHeight * .4); });
+      setAt((scrollY > 4 && seen.at(-1)) || 'home');
+    };
+    look(); addEventListener('scroll', look, { passive: true }); return () => removeEventListener('scroll', look);
+  }, [screen, who]);
+
   const person = data.profiles.find(p => p.id === who) ?? data.profiles[0];
   const app: App = { data, person, vault, update, go, pick: setWho, lock };
 
@@ -92,7 +107,12 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
     home: <Home />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
     lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />,
   }[shown] ?? <Home />;
-  const tab = screen === 'add-report' ? 'reports' : ['add-med', 'lookup'].includes(screen) ? 'meds' : shown;
+  const toSection = (s: string) => {
+    if (shown === 'home' && screen === 'home') { const e = document.getElementById(`at-${s}`); if (s === 'home') scrollTo({ top: 0, behavior: 'smooth' }); else if (e) e.scrollIntoView({ behavior: 'smooth' }); else go(s); return; }
+    if (s !== 'home') jump.current = `at-${s}`;
+    go('home');
+  };
+  const tab = shown === 'home' ? at : screen === 'add-report' ? 'reports' : ['add-med', 'lookup'].includes(screen) ? 'meds' : shown;
 
   return <AppCtx value={app}>
     <header className="top">
@@ -105,6 +125,6 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
     </header>
     {failed && <p className="bar" role="alert">{t('saveFail')}</p>}
     <main className={`page ${shown}`}>{view}<p className="fine">{t('disclaimer')}</p></main>
-    <nav className="tabs">{TABS.map(([s, i]) => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => go(s)}><Icon n={i} /><span>{t(s)}</span></button>)}</nav>
+    <nav className="tabs">{TABS.map(s => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => toSection(s)}><Icon n={s} /><span>{t(s)}</span></button>)}</nav>
   </AppCtx>;
 }
