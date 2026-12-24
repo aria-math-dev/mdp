@@ -35,7 +35,7 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
         }
         // Held back behind the words on the left, open on the right.
         const ink = g.createLinearGradient(0, 0, w, 0), full = .42 + .34 * l.off + .3 * up;
-        const a = (v: number) => c + Math.round(255 * Math.min(1, v)).toString(16).padStart(2, '0');
+        const a = (v: number) => c + Math.round(255 * Math.min(1, Math.max(0, v))).toString(16).padStart(2, '0');
         ink.addColorStop(0, a(full * (small ? .34 : .4))); ink.addColorStop(small ? .5 : .42, a(full * (small ? .34 : .45))); ink.addColorStop(small ? 1 : .66, a(full * (small ? .6 : 1))); ink.addColorStop(1, a(full * (small ? .6 : 1)));
         g.strokeStyle = ink;
         if (l.off || up > .05) { g.globalAlpha = .16 + .16 * up; g.lineWidth = 9; g.stroke(); }
@@ -44,7 +44,7 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
     };
     const aim = (k: number) => lines.forEach((l, i) => { lift[i] += ((l.id === live.current.hot ? 1 : 0) - lift[i]) * k; });
     const step = (now: number) => {
-      const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+      const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
       x += (tx - x) * Math.min(1, dt * 9); near += ((y < 0 ? 0 : 1) - near) * Math.min(1, dt * 5); speed *= Math.exp(-dt * 2.2); aim(Math.min(1, dt * 8)); draw();
       frame = requestAnimationFrame(step);
     };

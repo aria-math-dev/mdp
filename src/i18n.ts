@@ -55,6 +55,7 @@ export const UI = {
   restoreHint: ['Choose the file, then type the passphrase it was made with.', 'फ़ाइल चुनें, फिर उसी समय का पासफ़्रेज़ लिखें।', 'கோப்பைத் தேர்ந்து, அதை உருவாக்கிய கடவுச்சொற்றொடரை எழுதுங்கள்.'],
   restoreBad: ['This file and passphrase do not go together. Nothing was changed.', 'यह फ़ाइल और पासफ़्रेज़ मेल नहीं खाते। कुछ नहीं बदला।', 'கோப்பும் கடவுச்சொற்றொடரும் பொருந்தவில்லை. எதுவும் மாறவில்லை.'],
   forgot: ['Forgot it? Erase and start again', 'भूल गए? सब मिटाकर फिर शुरू करें', 'மறந்துவிட்டதா? அழித்து மீண்டும் தொடங்கு'],
+  sampleHere: ['The sample family is on this device. Erase it to start with your own.', 'इस फ़ोन पर नमूना परिवार है। अपना शुरू करने के लिए इसे मिटाएँ।', 'இந்தக் கருவியில் மாதிரி குடும்பம் உள்ளது. உங்களுடையதைத் தொடங்க அதை அழியுங்கள்.'],
   eraseSure: ['This deletes every record on this device forever.', 'इससे इस फ़ोन के सारे रिकॉर्ड हमेशा के लिए मिट जाएँगे।', 'இந்தக் கருவியில் உள்ள எல்லாப் பதிவுகளும் நிரந்தரமாக அழியும்.'],
   eraseYes: ['Erase everything', 'सब मिटाएँ', 'அனைத்தையும் அழி'],
   noStore: ['This browser cannot keep data after you close the page.', 'यह ब्राउज़र पेज बंद होने पर डेटा नहीं रख सकता।', 'பக்கத்தை மூடியபின் இந்த உலாவி தரவை வைத்திருக்காது.'],

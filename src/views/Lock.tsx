@@ -12,6 +12,11 @@ export const Languages = () => {
   return <div className="choices" role="group">{LANGS.map(l => <button type="button" key={l.id} lang={l.id} aria-pressed={lang === l.id} onClick={() => setLang(l.id)}>{l.name}</button>)}</div>;
 };
 
+const SAMPLE = 'sample family', MARK = 'vitalis-sample';
+/** Whether the records on this device are the made-up family: known, or null when it has to be tried. */
+const marked = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
+const mark = (v: string | null) => { try { if (v) localStorage.setItem(MARK, v); else localStorage.removeItem(MARK); } catch { /* private window */ } };
+
 export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; keeps: boolean; onOpen: (v: Vault) => Promise<void>; onChange: () => Promise<void> }) {
   const { t } = useT();
   const [pass, setPass] = useState(''), [again, setAgain] = useState('');
@@ -19,6 +24,13 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   const [mode, setMode] = useState<'main' | 'restore' | 'erase'>('main');
   const [file, setFile] = useState<File | null>(null), [bio, setBio] = useState(false);
   useEffect(() => { void Vault.hasBiometric().then(setBio); }, [exists]);
+  // Someone who tried the demo sees the opening page again, not a locked door. The answer is remembered, so it is tried once.
+  const [sample, setSample] = useState(() => exists ? marked() : '0');
+  useEffect(() => {
+    if (!exists) return setSample('0');
+    const known = marked(); if (known) return setSample(known);
+    void Vault.unlock(SAMPLE).then(() => '1', () => '0').then(v => { mark(v); setSample(v); });
+  }, [exists]);
 
   const attempt = async (f: () => Promise<Vault>, fail: Key) => {
     setBusy(true); setError(null);
@@ -26,19 +38,21 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (mode === 'restore') { if (file) void attempt(async () => Vault.importBackup(await file.text(), pass), 'restoreBad'); return; }
+    if (mode === 'restore') { if (file) void attempt(async () => { const v = await Vault.importBackup(await file.text(), pass); mark(pass === SAMPLE ? '1' : '0'); return v; }, 'restoreBad'); return; }
     if (exists) { void attempt(() => Vault.unlock(pass), 'wrong'); return; }
     if (pass.length < MIN_PASS) return setError('passShort');
     if (pass !== again) return setError('passDiffer');
-    void attempt(() => Vault.create(pass), 'saveFail');
+    void attempt(async () => { const v = await Vault.create(pass); mark('0'); return v; }, 'saveFail');
   };
   const swap = (m: typeof mode) => { setMode(m); setError(null); setPass(''); setAgain(''); };
 
+  const demo = exists && sample === '1';
   const gate = <div className="gate">
-      {exists && <Languages />}
+      {exists && !demo && <Languages />}
       {!keeps && <p className="notice">{t('noStore')}</p>}
       {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>
-        <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
+        <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); mark(null); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
+      : demo && mode === 'main' ? <><h2>{t('createTitle')}</h2><p>{t('sampleHere')}</p>{error && <p className="error" role="alert">{t(error)}</p>}<div className="row"><button onClick={() => swap('erase')}>{t('eraseYes')}</button></div></>
       : <form onSubmit={submit}>
         <h2>{t(mode === 'restore' ? 'restore' : exists ? 'unlockTitle' : 'createTitle')}</h2>
         {(mode === 'restore' || !exists) && <p>{t(mode === 'restore' ? 'restoreHint' : 'createWhy')}</p>}
@@ -53,6 +67,8 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
           : <button type="button" className="plain" onClick={() => swap('restore')}>{t('restore')}</button>}
       </form>}
     </div>;
-  if (!exists) return <Welcome languages={<Languages />} busy={busy} onDemo={() => attempt(() => Vault.create('sample family', sampleData()), 'saveFail')}>{gate}</Welcome>;
+  if (exists && sample == null) return null;
+  const tryDemo = () => attempt(async () => { if (exists) return Vault.unlock(SAMPLE); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail');
+  if (!exists || demo) return <Welcome languages={<Languages />} busy={busy} onDemo={tryDemo}>{gate}</Welcome>;
   return <main className="lock"><div className="cover"><Mark /><div className="word">Vitalis</div><p>{t('tagline')}</p></div>{gate}</main>;
 }

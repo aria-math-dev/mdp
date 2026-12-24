@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
       },
       !page && VitePWA({
         registerType: 'autoUpdate',
-        workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,gz}'], maximumFileSizeToCacheInBytes: 20e6 },
+        workbox: { importScripts: ['refresh.js'], globIgnores: ['refresh.js'], globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,gz}'], maximumFileSizeToCacheInBytes: 20e6 },
         manifest: {
           name: 'Vitalis', short_name: 'Vitalis', description: 'Simple records, serious privacy',
           theme_color: '#141213', background_color: '#141213', display: 'standalone', start_url: './',
