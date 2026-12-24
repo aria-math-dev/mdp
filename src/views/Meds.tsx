@@ -9,6 +9,8 @@ import { label } from '../core/labels';
 import { REVIEWED } from '../core/reviewed';
 import { SeeIt } from './Scene';
 import { ics } from '../core/calendar';
+import { maybeTwo } from '../core/brands';
+import { Remind } from './Remind';
 import { ageYears, isDate, today } from '../core/dates';
 import { uid, type Condition, type Food, type Med } from '../core/types';
 
@@ -22,6 +24,9 @@ export function Alerts({ list, known = true, current = false }: { list: Alert[];
   return <>{(['stop', 'care'] as const).map(l => { const rows = list.filter(a => a.level === l); return rows.length > 0 && <div key={l} className={`alert ${l}`}><b><Icon n="urgent" />{t(l === 'stop' && current ? 'stopCurrent' : l)}</b>
     <ul>{joined(rows).map(([a, ...more], i) => <li key={i}>{a.withMed && <strong>{t('withMed')} {a.withMed}: </strong>}{x(a.why)}{a.condition && ` ${[a, ...more].map(q => x(CONDITION[q.condition!])).join(', ')}.`}</li>)}</ul></div>; })}</>;
 }
+/** A brand with letters added can hold a second medicine, which was not checked. */
+const Two = ({ name, d }: { name: string; d: Drug }) => { const { t, x } = useT();
+  return maybeTwo(name, d.names) ? <div className="alert care two-in-one"><b><Icon n="urgent" />{t('twoTitle')}</b><p>{t('twoWhy')} {x(d.name)}. {t('twoDo')}</p></div> : null; };
 export function DrugInfo({ d }: { d: Drug }) {
   const { person } = useApp(), { t, x, day } = useT(), seen = REVIEWED[d.id], w = WORKS[d.id], age = ageYears(person.dob), worse = Object.entries(d.avoid ?? {}) as [Condition, Level][];
   return <><p className={`checked ${seen ? 'yes' : ''}`}>{seen ? `${t(seen.by === 'doctor' ? 'byDoctor' : 'byPharmacist')}, ${day(seen.on)}` : t('notReviewed')}</p><SeeIt w={w} /><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
@@ -43,10 +48,12 @@ export function Meds() {
         : <button className="plain" onClick={() => setSure(m.id)}>{t('remove')}</button>;
     return <li key={m.id} className="med"><div className="line"><h3>{m.name} <small>{m.dose}</small></h3><span>{m.times.map(clock).join(', ')}</span></div>
       <p className="muted">{x(FOOD[m.food])} · {m.end ? `${day(m.end)} ${t('until')}` : t('ongoing')}</p>
+      {d && <Two name={m.name} d={d} />}
       {(alerts.length > 0 || !d) && <Alerts list={alerts} known={!!d} current />}
       {d ? <details><summary>{t('about')}</summary><DrugInfo d={d} />{del}</details> : del}</li>; };
   return <><Head title={t('meds')}><button className="main" onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button><button className="plain" onClick={() => go('lookup')}>{t('lookup')}</button></Head>
     {now.length ? <ul className="meds">{now.map(item)}</ul> : <p className="empty">{t('noMeds')}</p>}
+    {now.some(m => m.times.length) && <Remind />}
     {now.some(m => m.times.length) && !DEMO_PAGE && <div className="notice"><button onClick={() => save('vitalis-alarms.ics', ics(now, t('medTime')), 'text/calendar')}>{t('calendar')}</button><p>{t('calendarWhy')}</p></div>}
     {past.length > 0 && <details><summary>{t('finished')} ({past.length})</summary><ul className="meds">{past.map(item)}</ul></details>}</>;
 }
@@ -63,7 +70,9 @@ export function AddMed() {
   return <><Head title={t('addMed')} sub={person.name} back={() => go('meds')} />
     <Field label={t('medName')}><input id="med-name" list="drugs" autoComplete="off" value={name} onChange={e => { setName(e.target.value); setAware(false); }} /></Field>
     <datalist id="drugs">{DRUGS.flatMap(q => q.names).map(q => <option key={q} value={q[0].toUpperCase() + q.slice(1)} />)}</datalist>
-    {typed && <Alerts list={alerts} known={!!d} />}
+    {typed && d && <Two name={name} d={d} />}
+    {/* Half a medicine checked is not "no problem found". */}
+    {typed && (alerts.length > 0 || !d || !maybeTwo(name, d.names)) && <Alerts list={alerts} known={!!d} />}
     {stop && <label className="tick"><input type="checkbox" checked={aware} onChange={e => setAware(e.target.checked)} />{t('doctorKnows')}</label>}
     <div className="grid2"><Field label={t('dose')}><input id="med-dose" value={dose} onChange={e => setDose(e.target.value)} /></Field>
       <Field label={t('food')}><select value={food ?? d?.food ?? 'any'} onChange={e => setFood(e.target.value as Food)}>{(Object.keys(FOOD) as Food[]).map(f => <option key={f} value={f}>{x(FOOD[f])}</option>)}</select></Field></div>

@@ -3,6 +3,7 @@
  * The elderly rules follow the 2023 AGS Beers Criteria (65 and over); cetirizine and levothyroxine follow their US labels.
  */
 import { ageYears, today } from './dates';
+import { BRANDS } from './brands';
 import type { Reading } from './labs';
 import { MORE } from './more';
 import { ILLNESS, WORKS } from './works';
@@ -145,7 +146,8 @@ const FIRST: Drug[] = [
     after: ['Do not drive or drink alcohol. Keep it away from children.', 'गाड़ी न चलाएँ, शराब न पिएँ। बच्चों से दूर रखें।', 'வண்டி, மது வேண்டாம். குழந்தைகளிடமிருந்து விலக்கி வையுங்கள்.'], minAge: 18, ageWhy: ['Can stop a child’s breathing.', 'बच्चे की साँस रुक सकती है।', 'குழந்தையின் மூச்சை நிறுத்தலாம்.'],
     elder: { level: 'care', why: ['After 65 it raises the risk of falls and low sodium.', '65 के बाद गिरने और सोडियम कम होने का खतरा बढ़ता है।', '65க்குப் பின் விழுதல், சோடியம் குறைவு ஆபத்து உயரும்.'] }, avoid: { pregnant: 'stop', asthma: 'care', kidney: 'care', liver: 'care' } },
 ];
-export const DRUGS: Drug[] = [...FIRST, ...MORE.map(d => ({ ...d, use: [0, 1, 2].map(i => WORKS[d.id].for.map(k => ILLNESS[k][i]).join(', ')) as unknown as L }))];
+export const DRUGS: Drug[] = [...FIRST, ...MORE.map(d => ({ ...d, use: [0, 1, 2].map(i => WORKS[d.id].for.map(k => ILLNESS[k][i]).join(', ')) as unknown as L }))]
+  .map(d => ({ ...d, names: [...d.names, ...BRANDS[d.id] ?? []] }));
 export const DRUG = Object.fromEntries(DRUGS.map(d => [d.id, d])) as Record<string, Drug>;
 
 export function findDrug(q: string): Drug | undefined {

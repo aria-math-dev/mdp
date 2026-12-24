@@ -125,6 +125,6 @@ export function Welcome({ languages, onDemo, onOwn, busy, children }: { language
       <ul>{CARES.map(([n, k]) => <li key={k}><i className="chip"><Icon n={n} /></i>{t(k)}</li>)}</ul></div></section>
     <section className="enter" ref={gate}>{children}</section>
     <footer className="end"><div className="wide"><div><span className="brand"><Mark />Vitalis</span><p>{t('tagline')}</p></div>
-      <nav aria-label={t('moreTitle')}>{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}</nav><p className="fine">{t('disclaimer')}</p></div></footer>
+      <nav aria-label={t('moreTitle')}>{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}<button className="plain" onClick={() => { location.hash = 'privacy'; }}>{t('policy')}</button></nav><p className="fine">{t('disclaimer')}</p></div></footer>
   </main>;
 }

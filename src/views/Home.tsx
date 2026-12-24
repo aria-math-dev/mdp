@@ -2,6 +2,7 @@ import { Icon, Lead, ResultRow, useApp, useT } from '../ctx';
 import { TIER, FOOD, type Key } from '../i18n';
 import { BodyMap } from './Body';
 import { EmergencyCard } from './Emergency';
+import { BackupNudge } from './Backup';
 import { latest, worst, type Tier } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
 import { schedule } from '../core/vaccines';
@@ -32,6 +33,7 @@ export function Home() {
       {top && <div className="tally"><div aria-hidden="true">{TALLY.flatMap(k => rows(k).map(r => <i key={r.test} className={k} />))}</div>
         <div className="tiers">{TALLY.filter(k => rows(k).length).map(k => <button key={k} className={k} onClick={() => document.getElementById(k === 'urgent' ? 'at-home' : `tier-${k}`)?.scrollIntoView({ behavior: 'smooth' })}><b className="n">{rows(k).length}</b> {x(TIER[k])}</button>)}</div></div>}
     </section>
+    <BackupNudge />
     <section id="at-meds">
       <Lead title={t('dosesToday')}><button className={doses.length ? 'go' : 'main'} onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button>{mine.length > 0 && link('meds', 'allMeds')}{link('lookup', 'lookup')}</Lead>
       <div>{doses.length ? <ul className="doses">{doses.map(({ m, time, key }) => {

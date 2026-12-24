@@ -3,7 +3,7 @@ import { AppCtx, DEMO_PAGE, Icon, LangCtx, Mark, useT, type App } from './ctx';
 import { initStore, Vault } from './core/vault';
 import { isInstalled } from './core/install';
 import { LANGS, MAX_PROFILES, type Data, type Lang } from './core/types';
-import { ageYears } from './core/dates';
+import { ageYears, today } from './core/dates';
 import { Lock } from './views/Lock';
 import { Home } from './views/Home';
 import { AddReport, Reports } from './views/Reports';
@@ -14,6 +14,10 @@ import { Emergency } from './views/Emergency';
 import { DoctorView, Settings } from './views/Settings';
 import { Person } from './views/Person';
 import { ReceivePerson } from './views/Share';
+import { Privacy } from './views/Privacy';
+import { Bell, Due } from './views/Remind';
+import { forgetDemo, isOn, keep, slotsOf } from './core/remind';
+import { noteChange } from './core/backup';
 
 const IDLE_MS = 5 * 60_000;
 const pref = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -40,15 +44,16 @@ export function Root() {
   }, [light]);
   const ctx = useMemo(() => ({ lang, setLang, big, setBig, light, setLight }), [lang, big, light]);
   return <LangCtx value={ctx}>
+    <Bell open={!!open} />
     {!store ? null : open
-      ? <Main vault={open.vault} initial={open.data} onLock={() => { setDoor(!open.vault.temporary); setOpen(null); void refresh(); }} />
+      ? <Main vault={open.vault} initial={open.data} onLock={() => { setDoor(!open.vault.temporary); forgetDemo(); setOpen(null); void refresh(); }} />
       : <Lock door={door} setDoor={setDoor} exists={store.exists} keeps={store.keeps} onOpen={async v => setOpen({ vault: v, data: await v.load() })} onChange={refresh} />}
   </LangCtx>;
 }
 
 /** The main page is one long scroll; each tab is a shortcut to its section there, in page order. */
 const TABS = ['home', 'meds', 'reports', 'body', 'sos'] as const;
-const SCREENS = ['home', 'reports', 'body', 'meds', 'sos', 'add-report', 'add-med', 'lookup', 'vaccines', 'options', 'edit-person', 'new-person'];
+const SCREENS = ['home', 'reports', 'body', 'meds', 'sos', 'add-report', 'add-med', 'lookup', 'vaccines', 'options', 'edit-person', 'new-person', 'privacy'];
 
 function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock: () => void }) {
   const { t } = useT();
@@ -61,6 +66,8 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
 
   const update = useCallback((f: (d: Data) => Data) => {
     ref.current = f(ref.current); setData(ref.current);
+    if (isOn(vault.temporary)) keep(slotsOf(ref.current, today()), vault.temporary);
+    if (!vault.temporary) noteChange();
     vault.save(ref.current).then(() => setFailed(false), () => setFailed(true));
   }, [vault]);
   const lock = useCallback(() => { void vault.settled().then(onLock); }, [vault, onLock]);
@@ -109,7 +116,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   const shown = screen === 'vaccines' && ageYears(person.dob) >= 18 ? 'home' : screen;
   const view = {
     home: <Home />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
-    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />,
+    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />, privacy: <Privacy back={() => go('options')} />,
   }[shown] ?? <Home />;
   const toSection = (s: string) => {
     if (shown === 'home' && screen === 'home') { const e = document.getElementById(`at-${s}`); if (s === 'home') scrollTo({ top: 0, behavior: 'smooth' }); else if (e) e.scrollIntoView({ behavior: 'smooth' }); else go(s); return; }
@@ -127,6 +134,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
         {data.profiles.length < MAX_PROFILES && <button className="add" onClick={() => go('new-person')} aria-label={t('addPerson')}><Icon n="plus" /></button>}
       </nav>
     </header>
+    <Due />
     {failed && <p className="bar" role="alert">{t('saveFail')}</p>}
     <main className={`page ${shown}`}>{view}<p className="fine">{t('disclaimer')}</p></main>
     <nav className="tabs">{TABS.map(s => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => toSection(s)}><Icon n={s} /><span>{t(s)}</span></button>)}</nav>

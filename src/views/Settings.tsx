@@ -1,15 +1,17 @@
 import { useContext, useEffect, useState } from 'react';
-import { DEMO_PAGE, Head, Icon, LangCtx, save, TierGroups, useApp, useT } from '../ctx';
+import { DEMO_PAGE, Head, Icon, LangCtx, TierGroups, useApp, useT } from '../ctx';
 import { ALLERGY, CONDITION } from '../i18n';
 import { Vault } from '../core/vault';
 import { latest } from '../core/labs';
 import { isActive } from '../core/meds';
-import { ageYears, today } from '../core/dates';
+import { ageYears } from '../core/dates';
 import { Languages } from './Lock';
 import { ReceivePerson, SendPerson } from './Share';
+import { Remind } from './Remind';
+import { useBackup } from './Backup';
 
 export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) {
-  const { person, go, lock, vault } = useApp(), { t } = useT(), { big, setBig, light, setLight } = useContext(LangCtx);
+  const { person, go, lock, vault } = useApp(), { t, day } = useT(), copy = useBackup(), { big, setBig, light, setLight } = useContext(LangCtx);
   const [can, setCan] = useState(false), [bio, setBio] = useState(false), [fail, setFail] = useState(false);
   useEffect(() => { if (!DEMO_PAGE) { void Vault.biometricAvailable().then(setCan); void Vault.hasBiometric().then(setBio); } }, []);
   const turn = async () => {
@@ -22,9 +24,10 @@ export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) 
     <section className="block"><h2>{person.name}</h2><button onClick={() => go('edit-person')}>{t('edit')}</button></section>
     <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
     {!DEMO_PAGE && <><SendPerson key={person.id} /><ReceivePerson /></>}
-    {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><button onClick={async () => { await vault.settled(); save(`vitalis-${today()}.vitalis`, await Vault.exportBackup(), 'application/json'); }}>{t('backup')}</button></section>}
+    {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><p><b>{copy.state.saved ? `${t('lastBackup')}: ${day(copy.state.saved)}` : t('neverBackup')}</b></p><button onClick={copy.make}>{t('backup')}</button></section>}
     {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
-    <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
+    <section className="block"><h2>{t('dueTitle')}</h2><Remind /></section>
+    <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p><button className="plain" onClick={() => go('privacy')}>{t('policy')}</button>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
 }
 
 /** Read-only, one person, and the key is dropped when the time is up. */

@@ -496,3 +496,10 @@ a:not(.button){color:inherit;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){.does li{transition:none}.does li:hover{transform:none}}
 .facts>div:first-child{padding-left:20px}.facts dd,.kin h2,.does h3{overflow-wrap:anywhere;hyphens:auto}
 @media(max-width:559px){.facts>div:nth-child(odd){padding-left:14px}:is([lang=hi],[lang=ta]) .facts{grid-template-columns:minmax(0,1fr)}:is([lang=hi],[lang=ta]) .facts>div{border-left:0;padding-left:16px}:is([lang=hi],[lang=ta]) .kin h2{font-size:1.3rem}}
+.due{background:var(--cream);color:#1c1412;display:grid;gap:10px;justify-items:start;padding:14px max(16px,calc(50vw - 560px))}.due li strong{display:block;color:#a5101f}.due ul{display:grid;gap:8px;width:100%}.due li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.due button{color:#1c1412;border-color:#1c141266;background:none}.due li button{background:#1c1412;color:var(--cream)}
+.due.locked{position:fixed;inset:auto 0 0;z-index:20;grid-template-columns:1fr auto;align-items:center}
+.ask{border:1px solid var(--improve)}.ask b{font-size:1.1rem}.notice .tick+p{max-width:70ch}
+.rules{display:grid}.rules section{border-top:1px solid var(--line);padding-block:22px;gap:10px 32px}.rules section>div{display:grid;gap:10px;max-width:68ch}.policy .choices{justify-self:end}
+@media(min-width:800px){.page .rules section{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+.due .plain{border:0;padding-inline:0}
+body:has(>#root>.due.locked){padding-bottom:140px}
