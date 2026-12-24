@@ -1,12 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { DEMO_PAGE, Dots, fmt, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
-import { healthyRange, judge, latest, place, TEST, worst, type Reading } from '../core/labs';
+import { healthyRange, judge, latest, place, TEST, type Reading } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
 import { sampleData } from '../core/sample';
 import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
-import { Figure } from './Body';
+import { Story } from './Story';
 import { Signal } from './Signal';
 import { install, isInstalled } from '../core/install';
 
@@ -40,11 +40,6 @@ function TryMedicine() {
     <div className="answers" aria-live="polite"><Alerts list={checkDrug(DRUG[id], who, others, latest(data.reports, who))} /></div></>;
 }
 
-function SampleBody() {
-  const [data] = useState(sampleData), list = latest(data.reports, data.profiles[0]);
-  return <Figure tier={r => worst(list.filter(q => TEST[q.test].region === r).map(q => q.tier))} />;
-}
-
 /** Lines of the printed report, worst first, as a doctor would mark it. */
 const LINES = ['k', 'hba1c', 'fbs', 'creat', 'egfr', 'hb', 'na', 'tsh'];
 
@@ -72,9 +67,8 @@ function Download() {
     {steps && <dl className="get" aria-label={t('installTitle')}><div><dt>Android</dt><dd>{t('inAndroid')}</dd></div><div><dt>iPhone</dt><dd>{t('inPhone')}</dd></div><div><dt>{t('computer')}</dt><dd>{t('inComputer')}</dd></div></dl>}</>;
 }
 
-const STEPS = [['s1', 's1why'], ['check', 's2why'], ['s3', 's3why']] as const;
 const MORE = [['vaccines', 'moreVax'], ['sos', 'moreSos'], ['doctor', 'moreDoctor'], ['morePrivate', 'morePrivateWhy']] as const;
-const NAV = [['w-try', 'navTry'], ['w-how', 'navHow'], ['w-body', 'body'], ['w-meds', 'meds']] as const;
+const NAV = [['w-how', 'navHow'], ['w-body', 'body'], ['w-try', 'navTry'], ['w-meds', 'meds']] as const;
 
 /** What a first-time visitor sees: a report being read, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
@@ -93,10 +87,8 @@ export function Welcome({ languages, onDemo, busy, children }: { languages: Reac
         <Paper {...paper} hot={hot} onPoint={setHot} />
       </section>
     </div>
+    <Story />
     <section id="w-try" className="wide split">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
-    <section id="w-how" className="wide"><h2>{t('stepsTitle')}</h2>
-      <ol className="steps">{STEPS.map(([a, b]) => <li key={a}><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ol></section>
-    <section id="w-body" className="wide split">{part('bodyTitle', 'bodyShow')}<SampleBody /></section>
     <section id="w-meds" className="wide split">{part('medTitle', 'medShow')}<div className="ask"><TryMedicine /></div></section>
     <section className="wide split"><h2>{t('moreTitle')}</h2>
       <ul className="more">{MORE.map(([a, b]) => <li key={a}><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ul></section>
