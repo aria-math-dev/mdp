@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
         workbox: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,gz}'], maximumFileSizeToCacheInBytes: 20e6 },
         manifest: {
           name: 'Vitalis', short_name: 'Vitalis', description: 'Simple records, serious privacy',
-          theme_color: '#7a0000', background_color: '#7a0000', display: 'standalone', start_url: './',
+          theme_color: '#0f0b0b', background_color: '#0f0b0b', display: 'standalone', start_url: './',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

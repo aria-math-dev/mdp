@@ -23,13 +23,18 @@ export function Root() {
     return LANGS.find(l => l.id === want)?.id ?? 'en';
   });
   const [big, setBig] = useState(pref('vitalis-big') === '1');
+  const [light, setLight] = useState(pref('vitalis-light') === '1');
   const [store, setStore] = useState<{ keeps: boolean; exists: boolean } | null>(null);
   const [open, setOpen] = useState<{ vault: Vault; data: Data } | null>(null);
   const refresh = useCallback(async () => { const keeps = await initStore(); setStore({ keeps, exists: await Vault.exists() }); }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { document.documentElement.lang = lang; setPref('vitalis-lang', lang); }, [lang]);
   useEffect(() => { document.documentElement.classList.toggle('big', big); setPref('vitalis-big', big ? '1' : '0'); }, [big]);
-  const ctx = useMemo(() => ({ lang, setLang, big, setBig }), [lang, big]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? 'light' : 'dark'; setPref('vitalis-light', light ? '1' : '0');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#7a0000' : '#0f0b0b');
+  }, [light]);
+  const ctx = useMemo(() => ({ lang, setLang, big, setBig, light, setLight }), [lang, big, light]);
   return <LangCtx value={ctx}>
     {!store ? null : open
       ? <Main vault={open.vault} initial={open.data} onLock={() => { setOpen(null); void refresh(); }} />

@@ -16,7 +16,7 @@ export interface App {
 export const AppCtx = createContext<App>(null as never);
 export const useApp = () => useContext(AppCtx);
 
-export const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void; big: boolean; setBig: (b: boolean) => void }>(null as never);
+export const LangCtx = createContext<{ lang: Lang; setLang: (l: Lang) => void; big: boolean; setBig: (b: boolean) => void; light: boolean; setLight: (b: boolean) => void }>(null as never);
 export function useT() {
   const { lang } = useContext(LangCtx);
   return {
@@ -39,7 +39,7 @@ export const Dots = ({ tier }: { tier: Tier | null }) => <span className={`dots 
 /** The logo: the three dots joined into a V. */
 export const Mark = () => <svg className="mark" viewBox="0 0 120 100" aria-hidden="true">
   <path d="M20 20L60 80L100 20" fill="none" stroke="#fffbdd" strokeWidth="9" />
-  <g stroke="#fffbdd" strokeWidth="5"><circle cx="20" cy="20" r="14" fill="#1b7a43" /><circle cx="60" cy="80" r="14" fill="#e07a10" /><circle cx="100" cy="20" r="14" fill="#d3102b" /></g>
+  <g stroke="#fffbdd" strokeWidth="5"><circle cx="20" cy="20" r="14" fill="#4cc07f" /><circle cx="60" cy="80" r="14" fill="#ffab4a" /><circle cx="100" cy="20" r="14" fill="#ff7a78" /></g>
 </svg>;
 
 export const Head = ({ title, sub, back, children }: { title: string; sub?: string; back?: () => void; children?: ReactNode }) => {
@@ -64,25 +64,25 @@ function RangeBar({ r }: { r: Reading }) {
 }
 
 /** One result in plain words. Healthy ones stay on one line until opened. */
-export function ResultRow({ r, onClick }: { r: Reading; onClick?: () => void }) {
+export function ResultRow({ r }: { r: Reading }) {
   const { t, x } = useT(), test = TEST[r.test];
   const value = <span className="value">{fmt(r.value)} <small>{test.unit}</small></span>;
   if (r.tier === 'ok') return <li className="result ok"><details><summary><b>{x(test.name)}</b>{value}</summary><RangeBar r={r} /><p>{x(test.what)} {t('fine')}</p></details></li>;
   const advice = r.tier === null ? t('noTier') : x((r.dir === 'lo' ? test.lo : test.hi) ?? UI.callNow);
   return <li className={`result ${r.tier ?? 'none'}`}>
-    <div className="line"><b>{onClick ? <button className="link" onClick={onClick}>{x(test.name)}</button> : x(test.name)}</b>{value}</div>
-    {r.tier === 'urgent' && <p className="now">{t('callNow')}</p>}
+    <div className="line"><b>{x(test.name)}</b>{value}</div>
     <RangeBar r={r} />
-    <p>{x(test.what)} {advice}</p>
+    {r.tier === 'urgent' && <p className="now">{t('callNow')}</p>}
+    {r.tier === null ? <p>{x(test.what)} {advice}</p> : <details><summary>{t('meaning')}</summary><p>{x(test.what)} {advice}</p></details>}
   </li>;
 }
-export function TierGroups({ list, onClick }: { list: Reading[]; onClick?: (r: Reading) => void }) {
+export function TierGroups({ list }: { list: Reading[] }) {
   const { x } = useT();
   return <>{(['urgent', 'improve', 'ok', null] as const).map(k => {
     const rows = list.filter(r => r.tier === k);
     return rows.length > 0 && <section key={k ?? 'none'} className="tier">
       {k && <h2><Dots tier={k} />{x(TIER[k])}</h2>}
-      <ul className="results">{rows.map(r => <ResultRow key={r.test + r.date} r={r} onClick={onClick && (() => onClick(r))} />)}</ul>
+      <ul className="results">{rows.map(r => <ResultRow key={r.test + r.date} r={r} />)}</ul>
     </section>;
   })}</>;
 }

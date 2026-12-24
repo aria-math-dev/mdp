@@ -32,8 +32,8 @@ export function Reports() {
   const tests = TESTS.filter(k => all.some(r => r.test === k.id));
   return <><Head title={t('reports')}><button className="main" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></Head>
     {!mine.length ? <p className="empty">{t('noReportWhy')}</p> : <>
-      <div className="choices" role="group">{([['now', 'latest'], ['time', 'trends'], ['dates', 'byReport']] as const).map(([v, k]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(k)}</button>)}</div>
-      {view === 'now' && <TierGroups list={latest(data.reports, person)} onClick={() => setView('time')} />}
+      <div className="views" role="group">{([['now', 'latest'], ['time', 'trends'], ['dates', 'byReport']] as const).map(([v, k]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(k)}</button>)}</div>
+      {view === 'now' && <TierGroups list={latest(data.reports, person)} />}
       {view === 'time' && <div className="trends">{tests.map(k => <Trend key={k.id} test={k} list={all.filter(r => r.test === k.id)} person={person} />)}</div>}
       {view === 'dates' && <ul className="list">{mine.map(r => <li key={r.id}><button onClick={() => setOpen(r.id)}><b>{r.title}</b><small>{x(KIND[r.kind])} · {day(r.date)}{r.results.length > 0 && ` · ${r.results.length}`}</small></button></li>)}</ul>}
     </>}</>;

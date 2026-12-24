@@ -69,6 +69,7 @@ export const UI = {
   badNumber: ['This number is not possible for this test. Check the unit.', 'इस जाँच में यह नंबर संभव नहीं। इकाई जाँचें।', 'இந்தப் பரிசோதனைக்கு இந்த எண் சாத்தியமில்லை. அலகைச் சரிபாருங்கள்.'],
   foundMeds: ['Medicines named in this document', 'इस दस्तावेज़ में लिखी दवाएँ', 'இந்த ஆவணத்தில் உள்ள மருந்துகள்'], foundMedsWhy: ['After saving, add each one in Medicines to check it.', 'सेव करने के बाद हर दवा को "दवाएँ" में जोड़कर जाँचें।', 'சேமித்தபின் ஒவ்வொன்றையும் "மருந்துகள்" பகுதியில் சேர்த்துச் சரிபாருங்கள்.'],
   openFile: ['Open the original', 'मूल फ़ाइल खोलें', 'மூலக் கோப்பைத் திற'], latest: ['Latest', 'नवीनतम', 'சமீபத்தியவை'], byReport: ['By date', 'तारीख से', 'தேதி வாரியாக'], trends: ['Over time', 'समय के साथ', 'காலப்போக்கில்'],
+  meaning: ['What this means and what to do', 'इसका मतलब और क्या करें', 'இதன் பொருள், என்ன செய்வது'], light: ['Light screen', 'हल्की स्क्रीन', 'வெளிர் திரை'],
   fine: ['In the healthy range. Keep doing what you do.', 'स्वस्थ सीमा में है। ऐसे ही जारी रखें।', 'ஆரோக்கிய வரம்பில் உள்ளது. இப்படியே தொடருங்கள்.'],
   callNow: ['This needs a doctor today, even if you feel well.', 'ठीक लगने पर भी आज ही डॉक्टर को दिखाएँ।', 'நன்றாக உணர்ந்தாலும் இன்றே மருத்துவரைப் பாருங்கள்.'],
   noTier: ['Vitalis cannot judge this for a child or in pregnancy without the range printed on the report. Ask your doctor.', 'बच्चे या गर्भावस्था में रिपोर्ट पर छपी सीमा के बिना विटालिस यह नहीं बता सकता। डॉक्टर से पूछें।', 'குழந்தை அல்லது கர்ப்ப காலத்தில் அறிக்கையில் அச்சிட்ட வரம்பு இன்றி கூற முடியாது. மருத்துவரிடம் கேளுங்கள்.'],

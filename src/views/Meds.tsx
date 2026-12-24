@@ -26,13 +26,13 @@ export function Meds() {
   const mine = data.meds.filter(m => m.profileId === person.id), labs = latest(data.reports, person);
   const now = mine.filter(m => isCurrent(m)), past = mine.filter(m => !isCurrent(m));
   const item = (m: Med) => { const d = m.drug ? DRUG[m.drug] : undefined, alerts = d ? checkDrug(d, person, mine.filter(o => o.id !== m.id), labs) : [];
+    const del = sure === m.id ? <div className="row"><span>{t('sureDelete')}</span><button className="danger" onClick={() => update(q => ({ ...q, meds: q.meds.filter(o => o.id !== m.id) }))}>{t('remove')}</button><button onClick={() => setSure(null)}>{t('cancel')}</button></div>
+        : <button className="plain" onClick={() => setSure(m.id)}>{t('remove')}</button>;
     return <li key={m.id} className="med"><div className="line"><h3>{m.name} <small>{m.dose}</small></h3><span>{m.times.map(clock).join(', ')}</span></div>
       <p className="muted">{x(FOOD[m.food])} · {m.end ? `${day(m.end)} ${t('until')}` : t('ongoing')}</p>
       {(alerts.length > 0 || !d) && <Alerts list={alerts} known={!!d} current />}
-      {d && <details><summary>{t('about')}</summary><DrugInfo d={d} /></details>}
-      {sure === m.id ? <div className="row"><span>{t('sureDelete')}</span><button className="danger" onClick={() => update(q => ({ ...q, meds: q.meds.filter(o => o.id !== m.id) }))}>{t('remove')}</button><button onClick={() => setSure(null)}>{t('cancel')}</button></div>
-        : <button className="plain" onClick={() => setSure(m.id)}>{t('remove')}</button>}</li>; };
-  return <><Head title={t('meds')}><div className="row"><button className="main" onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button><button onClick={() => go('lookup')}>{t('lookup')}</button></div></Head>
+      {d ? <details><summary>{t('about')}</summary><DrugInfo d={d} />{del}</details> : del}</li>; };
+  return <><Head title={t('meds')}><button className="main" onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button><button className="plain" onClick={() => go('lookup')}>{t('lookup')}</button></Head>
     {now.length ? <ul className="meds">{now.map(item)}</ul> : <p className="empty">{t('noMeds')}</p>}
     {now.some(m => m.times.length) && !DEMO_PAGE && <div className="notice"><button onClick={() => save('vitalis-alarms.ics', ics(now, t('medTime')), 'text/calendar')}>{t('calendar')}</button><p>{t('calendarWhy')}</p></div>}
     {past.length > 0 && <details><summary>{t('finished')} ({past.length})</summary><ul className="meds">{past.map(item)}</ul></details>}</>;

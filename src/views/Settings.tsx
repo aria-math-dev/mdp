@@ -8,7 +8,7 @@ import { ageYears, today } from '../core/dates';
 import { Languages } from './Lock';
 
 export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) {
-  const { person, go, lock, vault } = useApp(), { t } = useT(), { big, setBig } = useContext(LangCtx);
+  const { person, go, lock, vault } = useApp(), { t } = useT(), { big, setBig, light, setLight } = useContext(LangCtx);
   const [can, setCan] = useState(false), [bio, setBio] = useState(false), [fail, setFail] = useState(false);
   useEffect(() => { if (!DEMO_PAGE) { void Vault.biometricAvailable().then(setCan); void Vault.hasBiometric().then(setBio); } }, []);
   const turn = async () => {
@@ -17,7 +17,7 @@ export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) 
     const ok = await vault.enableBiometric().catch(() => false); setBio(ok); setFail(!ok);
   };
   return <><Head title={t('settings')} back={() => go('home')} />
-    <section className="block"><h2>{t('language')}</h2><Languages /><label className="tick"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />{t('big')}</label></section>
+    <section className="block"><h2>{t('language')}</h2><Languages /><label className="tick"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />{t('big')}</label><label className="tick"><input type="checkbox" checked={light} onChange={e => setLight(e.target.checked)} />{t('light')}</label></section>
     <section className="block"><h2>{person.name}</h2><button onClick={() => go('edit-person')}>{t('edit')}</button></section>
     <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
     {!DEMO_PAGE && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><button onClick={async () => { await vault.settled(); save(`vitalis-${today()}.vitalis`, await Vault.exportBackup(), 'application/json'); }}>{t('backup')}</button></section>}
