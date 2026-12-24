@@ -22,8 +22,8 @@ export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) 
     <section className="block"><h2>{person.name}</h2><button onClick={() => go('edit-person')}>{t('edit')}</button></section>
     <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
     {!DEMO_PAGE && <><SendPerson key={person.id} /><ReceivePerson /></>}
-    {!DEMO_PAGE && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><button onClick={async () => { await vault.settled(); save(`vitalis-${today()}.vitalis`, await Vault.exportBackup(), 'application/json'); }}>{t('backup')}</button></section>}
-    {!DEMO_PAGE && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
+    {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><button onClick={async () => { await vault.settled(); save(`vitalis-${today()}.vitalis`, await Vault.exportBackup(), 'application/json'); }}>{t('backup')}</button></section>}
+    {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
     <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
 }
 

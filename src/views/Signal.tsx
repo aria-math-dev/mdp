@@ -21,17 +21,17 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
     const base = (i: number) => h * (.13 + .8 * (i + .5) / lines.length);
     const draw = () => {
       g.clearRect(0, 0, w, h); g.lineJoin = 'round';
-      const small = w < 700, wide = small ? 26 : 38, reach = small ? 110 : 210, gap = h / lines.length;
+      const small = w < 700, wide = small ? 26 : 38, reach = small ? 120 : 230, gap = h / lines.length, unit = Math.max(gap, h / 11);
       lines.forEach((l, i) => {
-        const up = lift[i], tall = gap * (.24 + 1.5 * l.off), pass = w + wide * 16;
+        const up = lift[i], tall = unit * (.2 + 1.35 * l.off), pass = w + wide * 16;
         // Where this line's own pulse is now. Standing still, it waits on the open right side.
         const at = still.matches ? w * (.7 + .035 * (i % 4)) : (time * (small ? 95 : 150) + i * pass * .37) % pass - wide * 8;
-        const close = y < 0 ? 0 : hump(base(i) - y, gap * 1.9) * near, push = close * (54 + 250 * speed) * (.4 + .6 * l.off);
+        const close = y < 0 ? 0 : hump(base(i) - y, h * .2) * near, push = close * (46 + 215 * speed) * (.45 + .55 * l.off);
         const c = l.tier ? COLOUR[l.tier] : '#bfadab';
         g.beginPath();
         for (let px = 0; px <= w + 3; px += 3) {
           const drift = Math.sin(px / 190 + i * 1.7 + time * .45) * 6 + Math.sin(px / 73 - i + time * .8) * 2.4, d = px - x;
-          g.lineTo(px, base(i) + drift - tall * beat(px - at, wide) - push * hump(d, reach) * Math.cos(d / (reach * .42)));
+          g.lineTo(px, base(i) + drift - tall * beat(px - at, wide) - push * (hump(d, reach) * Math.cos(d / (reach * .36) + i * .5) + .3 * hump(d + reach * 1.9, reach * 1.3) * Math.cos(d / (reach * .3) - i * .8)));
         }
         // Held back behind the words on the left, open on the right.
         const ink = g.createLinearGradient(0, 0, w, 0), full = .42 + .34 * l.off + .3 * up;

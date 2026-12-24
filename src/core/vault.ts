@@ -68,7 +68,12 @@ async function passKey(pass: string, salt: Bytes, iterations: number) {
 /** An unlocked vault. Dropping the object drops the only usable copy of the key. */
 export class Vault {
   private queue: Promise<unknown> = Promise.resolve();
+  /** Set only for a passing vault: everything stays in this page's memory. */
+  private memo: { data: Data; files: Map<string, StoredFile> } | null = null;
   private constructor(private raw: Bytes, private key: CryptoKey) {}
+  /** A vault that ends with the page: the demo on a device that already holds someone's own records, which it never touches. */
+  static async passing(data: Data) { const raw = rnd(32), v = new Vault(raw, await aes(raw)); v.memo = { data, files: new Map() }; return v; }
+  get temporary() { return !!this.memo; }
 
   static exists = async () => !!(await get<Meta>('meta'));
   static hasBiometric = async () => !!(await get<Meta>('meta'))?.bio;
@@ -86,9 +91,10 @@ export class Vault {
     const raw = await unseal(await passKey(pass, m.salt, m.iter), m.wrapped);
     return new Vault(raw, await aes(raw));
   }
-  async load(): Promise<Data> { return dec(await unseal(this.key, (await get<Box>('data'))!)); }
+  async load(): Promise<Data> { if (this.memo) return this.memo.data; return dec(await unseal(this.key, (await get<Box>('data'))!)); }
   /** Writes happen strictly in order, so an older state can never land last. */
   save(data: Data) {
+    if (this.memo) { this.memo.data = data; return Promise.resolve(); }
     const job = this.queue.then(async () => put({ data: await seal(this.key, enc(data)) }));
     this.queue = job.catch(() => {});
     return job;
@@ -96,13 +102,15 @@ export class Vault {
   settled() { return this.queue; }
 
   async putFile(id: string, f: StoredFile) {
+    if (this.memo) { this.memo.files.set(id, f); return; }
     await put({ [`file:${id}`]: { type: f.type, box: await seal(this.key, f.bytes) } });
   }
   async getFile(id: string): Promise<StoredFile | null> {
+    if (this.memo) return this.memo.files.get(id) ?? null;
     const f = await get<{ type: string; box: Box }>(`file:${id}`);
     return f ? { type: f.type, bytes: await unseal(this.key, f.box) } : null;
   }
-  deleteFile(id: string) { return del(`file:${id}`); }
+  async deleteFile(id: string) { if (this.memo) this.memo.files.delete(id); else await del(`file:${id}`); }
 
   /* ----- fingerprint / face unlock ----- */
   static async biometricAvailable() {
@@ -111,6 +119,7 @@ export class Vault {
   }
   /** Returns false when the device has a sensor but cannot release a key with it. */
   async enableBiometric() {
+    if (this.memo) return false;
     const salt = rnd(32);
     const c = await navigator.credentials.create({ publicKey: {
       challenge: rnd(32), rp: { name: 'Vitalis' },

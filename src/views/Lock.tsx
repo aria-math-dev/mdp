@@ -18,7 +18,7 @@ const SAMPLE = 'sample family', MARK = 'vitalis-sample';
 const marked = () => { try { return localStorage.getItem(MARK); } catch { return null; } };
 const mark = (v: string | null) => { try { if (v) localStorage.setItem(MARK, v); else localStorage.removeItem(MARK); } catch { /* private window */ } };
 
-export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; keeps: boolean; onOpen: (v: Vault) => Promise<void>; onChange: () => Promise<void> }) {
+export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door: boolean; setDoor: (v: boolean) => void; exists: boolean; keeps: boolean; onOpen: (v: Vault) => Promise<void>; onChange: () => Promise<void> }) {
   const { t } = useT();
   const [pass, setPass] = useState(''), [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState<Key | null>(null);
@@ -50,7 +50,7 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
 
   const demo = exists && sample === '1';
   const gate = <div className="gate">
-      {exists && !demo && <Languages />}
+      {exists && !demo && door && <Languages />}
       {!keeps && <p className="notice">{t('noStore')}</p>}
       {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>
         <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); mark(null); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
@@ -70,8 +70,8 @@ export function Lock({ exists, keeps, onOpen, onChange }: { exists: boolean; kee
       </form>}
     </div>;
   if (exists && sample == null) return null;
-  const tryDemo = () => attempt(async () => { if (exists) return Vault.unlock(SAMPLE); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail');
-  if (!exists || demo) return <Welcome languages={<Languages />} busy={busy} onDemo={tryDemo}>{gate}</Welcome>;
+  const tryDemo = () => attempt(async () => { if (exists) return demo ? Vault.unlock(SAMPLE) : Vault.passing(sampleData()); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail');
+  if (!exists || demo || !door) return <Welcome languages={<Languages />} busy={busy} onDemo={tryDemo} onOwn={exists && !demo ? () => { setDoor(true); scrollTo(0, 0); } : undefined}>{gate}</Welcome>;
   return <main className="lock open"><Signal lines={lines} hot={hot} onPoint={setHot} />
-    <div className="wide"><div className="pitch"><span className="brand"><Mark />Vitalis</span><h1>{t('heroTitle')}</h1><p className="tag">{t('tagline')}</p></div>{gate}</div></main>;
+    <div className="wide"><div className="pitch"><span className="brand"><Mark />Vitalis</span><h1>{t('heroTitle')}</h1><p className="tag">{t('tagline')}</p><button className="plain" onClick={() => { setDoor(false); scrollTo(0, 0); }}>{t('seeSite')}</button></div>{gate}</div></main>;
 }

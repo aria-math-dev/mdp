@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, DEMO_PAGE, Icon, LangCtx, Mark, useT, type App } from './ctx';
 import { initStore, Vault } from './core/vault';
+import { isInstalled } from './core/install';
 import { LANGS, MAX_PROFILES, type Data, type Lang } from './core/types';
 import { ageYears } from './core/dates';
 import { Lock } from './views/Lock';
@@ -27,6 +28,8 @@ export function Root() {
   const [light, setLight] = useState(pref('vitalis-look') === 'light');
   const [store, setStore] = useState<{ keeps: boolean; exists: boolean } | null>(null);
   const [open, setOpen] = useState<{ vault: Vault; data: Data } | null>(null);
+  // The website opens first. Someone using their own records, or the installed app, goes to the unlock page instead.
+  const [door, setDoor] = useState(isInstalled);
   const refresh = useCallback(async () => { const keeps = await initStore(); setStore({ keeps, exists: await Vault.exists() }); }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { document.documentElement.lang = lang; setPref('vitalis-lang', lang); }, [lang]);
@@ -38,8 +41,8 @@ export function Root() {
   const ctx = useMemo(() => ({ lang, setLang, big, setBig, light, setLight }), [lang, big, light]);
   return <LangCtx value={ctx}>
     {!store ? null : open
-      ? <Main vault={open.vault} initial={open.data} onLock={() => { setOpen(null); void refresh(); }} />
-      : <Lock exists={store.exists} keeps={store.keeps} onOpen={async v => setOpen({ vault: v, data: await v.load() })} onChange={refresh} />}
+      ? <Main vault={open.vault} initial={open.data} onLock={() => { setDoor(!open.vault.temporary); setOpen(null); void refresh(); }} />
+      : <Lock door={door} setDoor={setDoor} exists={store.exists} keeps={store.keeps} onOpen={async v => setOpen({ vault: v, data: await v.load() })} onChange={refresh} />}
   </LangCtx>;
 }
 

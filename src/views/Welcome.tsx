@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_PAGE, Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
 import { healthyRange, judge, latest, place, TEST, TESTS, type Reading } from '../core/labs';
@@ -44,12 +44,17 @@ function TryMedicine() {
 /** Lines of the printed report, worst first, as a doctor would mark it. */
 const LINES = ['k', 'hba1c', 'fbs', 'creat', 'egfr', 'hb', 'na', 'tsh'];
 
-const report = () => { const data = sampleData(), who = data.profiles[0], list = latest(data.reports, who); return { who, rows: LINES.flatMap(id => list.filter(r => r.test === id)) }; };
+const report = () => { const data = sampleData(), who = data.profiles[0], list = latest(data.reports, who); return { who, all: list, rows: LINES.flatMap(id => list.filter(r => r.test === id)) }; };
 /** How far outside its healthy range a result sits, 0 to 1, on the same scale the app draws. */
 const outside = (r: Reading, who: ReturnType<typeof report>['who']) => { const p = place(r.value, healthyRange(r, who, r.date)); return !p || r.tier === 'ok' ? 0 : r.tier === 'urgent' ? 1 : Math.min(.75, .3 + Math.max(p.from - p.at, p.at - p.to, 0) / 60); };
 
-/** The sample report as the lines drawn behind the opening and the unlock page. */
-export const heroLines = (p = report()) => p.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, p.who) }));
+/** Every result of the sample report as a line behind the opening, the urgent one in the upper middle, the others taking turns. */
+export const heroLines = (p = report()) => {
+  const of = (...tiers: (string | null)[]) => p.all.filter(r => tiers.includes(r.tier)), late = of('improve'), fine = of('ok', null), out: Reading[] = [];
+  while (late.length || fine.length) { const a = late.shift(), b = fine.shift(); if (a) out.push(a); if (b) out.push(b); }
+  out.splice(5, 0, ...of('urgent'));
+  return out.map(r => ({ id: r.test, tier: r.tier, off: outside(r, p.who) }));
+};
 
 /** A lab report as it is printed, that explains itself line by line. */
 function Paper({ who, rows, hot, onPoint }: ReturnType<typeof report> & { hot: string; onPoint: (id: string) => void }) {
@@ -71,36 +76,55 @@ function Download() {
     {steps && <dl className="get" aria-label={t('installTitle')}><div><dt>Android</dt><dd>{t('inAndroid')}</dd></div><div><dt>iPhone</dt><dd>{t('inPhone')}</dd></div><div><dt>{t('computer')}</dt><dd>{t('inComputer')}</dd></div></dl>}</>;
 }
 
-const MORE = [['vaccines', 'moreVax'], ['sos', 'moreSos'], ['doctor', 'moreDoctor'], ['morePrivate', 'morePrivateWhy']] as const;
+/** Counts up once, when it is first seen. */
+function Count({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null), [n, setN] = useState(() => matchMedia('(prefers-reduced-motion:reduce)').matches ? to : 0);
+  useEffect(() => {
+    if (n === to) return;
+    let frame = 0; const seen = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; seen.disconnect(); const from = performance.now();
+      const step = (now: number) => { const k = Math.min(1, Math.max(0, (now - from) / 1100)); setN(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) frame = requestAnimationFrame(step); }; frame = requestAnimationFrame(step); });
+    seen.observe(ref.current!); return () => { seen.disconnect(); cancelAnimationFrame(frame); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span ref={ref}>{n}</span>;
+}
+
 const PILLS = [['lock', 'factPrivate'], ['check', 'factOffline'], ['globe', 'factLang']] as const;
-const NAV = [['w-how', 'navHow'], ['w-body', 'body'], ['w-try', 'navTry'], ['w-meds', 'meds']] as const;
+const NAV = [['w-how', 'navHow'], ['w-does', 'navDoes'], ['w-try', 'navTry'], ['w-family', 'navFamily']] as const;
+const DOES = [['reports', 'doRead', 'doReadWhy'], ['urgent', 'doNext', 'doNextWhy'], ['meds', 'doMeds', 'doMedsWhy'], ['body', 'doBody', 'bodyShow'], ['plus', 'vaccines', 'moreVax'], ['sos', 'sos', 'moreSos']] as const;
+const TRIES = [['read', 'reports', 'readTitle', 'readWhy'], ['number', 'gear', 'tryTitle', 'tryWhy'], ['meds', 'meds', 'medTitle', 'medShow']] as const;
+const CARES = [['home', 'careFour'], ['lock', 'careSend'], ['reports', 'careDoctor'], ['check', 'careRemind'], ['globe', 'morePrivateWhy']] as const;
 
 /** What a first-time visitor sees: a report as living lines, how it is read, things to try, then the way in. */
-export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
+export function Welcome({ languages, onDemo, onOwn, busy, children }: { languages: ReactNode; onDemo: () => void; /** For someone with records here: the way to the unlock page. */ onOwn?: () => void; busy: boolean; children: ReactNode }) {
   const { t, x } = useT(), gate = useRef<HTMLElement>(null), [paper] = useState(report), [hot, setHot] = useState('k');
   const [lines] = useState(() => heroLines(paper));
-  const now = paper.rows.find(r => r.test === hot)!, start = () => gate.current?.scrollIntoView({ behavior: 'smooth' });
+  const [tab, setTab] = useState<(typeof TRIES)[number][0]>('read'), trial = TRIES.find(q => q[0] === tab)!;
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const now = paper.all.find(r => r.test === hot)!, start = onOwn ?? (() => gate.current?.scrollIntoView({ behavior: 'smooth' })), mine = t(onOwn ? 'openMine' : 'begin');
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
     <header className="site"><div className="wide"><span className="brand"><Mark />Vitalis</span>
-      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>
-      <div className="right">{languages}<button className="mine" onClick={start}>{t('begin')}</button></div></div></header>
+      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}</nav>
+      <div className="right">{languages}<button className="mine" onClick={start}>{mine}</button></div></div></header>
     <div className="open">
       <Signal lines={lines} hot={hot} onPoint={setHot} />
       <section className="wide"><div className="pitch"><h1>{t('heroTitle')}</h1><p className="tag">{t('heroTag')}</p>
         <ul className="pills">{PILLS.map(([n, k]) => <li key={k}><Icon n={n} />{t(k)}</li>)}</ul>
-        <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><Download /><button className="plain small-only" onClick={start}>{t('begin')}</button></div>
+        <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><Download /><button className="plain small-only" onClick={start}>{mine}</button></div>
         <p className="which"><span className="can">{t('lineHint')}</span><span className={`cur ${now.tier}`}><b>{x(TEST[now.test].name)}</b> {fmt(now.value)} {TEST[now.test].unit} <em>{now.tier && x(TIER[now.tier])}</em></span></p>
         <small>{t('demoPass')}</small></div></section>
     </div>
-    <dl className="facts wide">{([['0', 'fact0', 'fact0why'], [DRUGS.length, 'factMeds', 'factMedsWhy'], [Object.keys(ILLNESS).length, 'factIll', 'factIllWhy'], [TESTS.length, 'factTests', 'factTestsWhy']] as const).map(([n, a, b]) => <div key={a}><dt>{n}</dt><dd><b>{t(a)}</b>{t(b)}</dd></div>)}</dl>
+    <div className="wide"><dl className="facts">{([[0, 'fact0', 'fact0why'], [DRUGS.length, 'factMeds', 'factMedsWhy'], [Object.keys(ILLNESS).length, 'factIll', 'factIllWhy'], [TESTS.length, 'factTests', 'factTestsWhy']] as const).map(([n, a, b]) => <div key={a}><dt><Count to={n} /></dt><dd><b>{t(a)}</b>{t(b)}</dd></div>)}</dl></div>
     <Story />
-    <section id="w-read" className="wide split">{part('readTitle', 'readWhy')}<Paper {...paper} hot={hot} onPoint={setHot} /></section>
-    <section id="w-try" className="wide split">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
-    <section id="w-meds" className="wide split">{part('medTitle', 'medShow')}<div className="ask"><TryMedicine /></div></section>
-    <section className="wide split"><h2>{t('moreTitle')}</h2>
-      <ul className="more">{MORE.map(([a, b]) => <li key={a}><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ul></section>
+    <section id="w-does" className="wide"><h2>{t('doesTitle')}</h2><p>{t('doesWhy')}</p>
+      <ul className="does">{DOES.map(([n, a, b]) => <li key={a}><i className="chip"><Icon n={n} /></i><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ul></section>
+    <section id="w-try" className="wide"><h2>{t('triesTitle')}</h2><p>{t('triesWhy')}</p>
+      <div className="picks" role="group">{TRIES.map(([k, n, a]) => <button key={k} aria-pressed={k === tab} onClick={() => setTab(k)}><Icon n={n} />{t(a)}</button>)}</div>
+      <div className="split trial" key={tab}>{part(trial[2], trial[3])}{tab === 'read' ? <Paper {...paper} hot={hot} onPoint={setHot} /> : tab === 'number' ? <TryNumber /> : <div className="ask"><TryMedicine /></div>}</div></section>
+    <section id="w-family" className="wide"><div className="kin"><div><h2>{t('careTitle')}</h2><p>{t('careWhy')}</p><button className="meet" disabled={busy} onClick={onDemo}>{t('meet')}</button></div>
+      <ul>{CARES.map(([n, k]) => <li key={k}><i className="chip"><Icon n={n} /></i>{t(k)}</li>)}</ul></div></section>
     <section className="enter" ref={gate}>{children}</section>
-    <p className="fine wide">{t('disclaimer')}</p>
+    <footer className="end"><div className="wide"><div><span className="brand"><Mark />Vitalis</span><p>{t('tagline')}</p></div>
+      <nav aria-label={t('moreTitle')}>{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}</nav><p className="fine">{t('disclaimer')}</p></div></footer>
   </main>;
 }
