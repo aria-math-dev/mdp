@@ -5,10 +5,11 @@
 import { DRUGS } from './meds';
 import { TESTS, type LabTest } from './labs';
 import { isDate, today } from './dates';
+import { clean, DOUBT, restorePoints, rotate, type Gray } from './photo';
 import type { DocKind } from './types';
 
 export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string }
-export interface Extracted { kind: DocKind; date: string | null; results: Found[]; drugs: string[] }
+export interface Extracted { kind: DocKind; date: string | null; dateUnsure?: boolean; results: Found[]; drugs: string[] }
 
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
 const num = (s: string) => parseFloat(s.replace(/,/g, ''));
@@ -56,7 +57,7 @@ function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null
 }
 
 export function extractResults(text: string): Found[] {
-  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim());
+  const marked = text.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()), lines = marked.map(l => l.replaceAll(DOUBT, ''));
   const out = new Map<string, Found>();
   lines.forEach((line, i) => {
     if (!line || NOT.test(line)) return;
@@ -64,8 +65,8 @@ export function extractResults(text: string): Found[] {
     if (bp) {
       const [s, d] = [+bp[1], +bp[2]];
       if (s > d && !out.has('sys')) {
-        out.set('sys', { test: 'sys', value: s, unsure: false, line });
-        out.set('dia', { test: 'dia', value: d, unsure: false, line });
+        out.set('sys', { test: 'sys', value: s, unsure: marked[i].includes(DOUBT), line });
+        out.set('dia', { test: 'dia', value: d, unsure: marked[i].includes(DOUBT), line });
       }
       return;
     }
@@ -75,7 +76,7 @@ export function extractResults(text: string): Found[] {
       let tail = line.slice(m.index + m[0].length);
       if (!/\d/.test(tail.replace(/^\s*\([^)]*\)/, '')) && /^[<>]?\s*[\d.]/.test(lines[i + 1] ?? '')) tail += ' ' + lines[i + 1];
       const r = out.has(t.id) ? null : readTail(t, tail);
-      if (r) out.set(t.id, { test: t.id, line, ...r });
+      if (r) out.set(t.id, { test: t.id, line, ...r, unsure: r.unsure || new RegExp(`^\\D*\\d[^\\s${DOUBT}]*${DOUBT}`).test(marked[i].slice(m.index + m[0].length)) });
       break; // TESTS is ordered so the most specific name wins
     }
   });
@@ -91,6 +92,8 @@ export function extractDate(text: string): string | null {
     const re = /\b(\d{1,2})[\s/.-]+(\d{1,2}|[a-z]{3,9})[\s/.,-]+(\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b/gi;
     for (const m of line.matchAll(re)) {
       const mon = m[2] && /[a-z]/i.test(m[2]) ? MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1 : +(m[2] ?? m[5]);
+      // "11.5-15.5" is a range: a date keeps one separator throughout.
+      if (m[2] && /\d/.test(m[2]) && new Set(m[0].replace(/[\d\s]/g, '')).size > 1) continue;
       const y = m[4] ? +m[4] : m[3].length === 2 ? 2000 + +m[3] : +m[3];
       const s = `${y}-${String(mon).padStart(2, '0')}-${(m[1] ?? m[6]).padStart(2, '0')}`;
       if (isDate(s) && s <= today() && y > 1990)
@@ -112,9 +115,29 @@ export function extract(text: string): Extracted {
 
 export type Progress = (step: 'reading' | 'recognising') => void;
 
-/** File -> text, entirely on this device. */
-export async function fileToText(file: File, onProgress?: Progress): Promise<string> {
-  if (file.type.startsWith('text/')) return file.text();
+/** Tests nearly always printed with a decimal point. */
+const POINTED = /^(hb|hba1c|creat|uric|k|ca|bili|tsh|vitd)$/;
+
+/** Two readings of one photo. A number is trusted only when both agree. */
+export function merge(a: Extracted, b: Extracted): Extracted {
+  const point = (n?: number) => n != null && !Number.isInteger(n);
+  const ranged = (f: Found) => f.refHi != null && (f.refLo == null || f.refLo < f.refHi);
+  const results = [...new Set([...a.results, ...b.results].map(r => r.test))].map(id => {
+    const p = a.results.find(r => r.test === id), q = b.results.find(r => r.test === id);
+    const one = !p || !q ? (p ?? q)! : p.unsure && !q.unsure || !point(p.value) && point(q.value) ? q : p, other = one === p ? q : p;
+    const range = !ranged(one) && other && ranged(other) || other && point(other.refHi) && !point(one.refHi) ? other : one;
+    // Labs print a result with the same decimals as its range, so a bare number may have lost its point.
+    const lost = !point(one.value) && (POINTED.test(id) || point(range.refLo) || point(range.refHi));
+    return { ...one, refLo: range?.refLo, refHi: range?.refHi, unsure: !other || other.value !== one.value || p!.unsure && q!.unsure || lost };
+  });
+  const more = a.results.length >= b.results.length ? a : b;
+  return { kind: more.kind, date: a.date ?? b.date, dateUnsure: !a.date || a.date !== b.date, results, drugs: [...new Set([...a.drugs, ...b.drugs])] };
+}
+
+
+/** File -> proposed numbers, entirely on this device. */
+export async function readFile(file: File, onProgress?: Progress): Promise<Extracted> {
+  if (file.type.startsWith('text/')) return extract(await file.text());
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
     onProgress?.('reading');
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -134,7 +157,7 @@ export async function fileToText(file: File, onProgress?: Progress): Promise<str
       pages.push(rows.sort((a, b) => b.y - a.y).map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(' ')).join('\n'));
     }
     const text = pages.join('\n');
-    if (text.replace(/\s/g, '').length > 40) return text;
+    if (text.replace(/\s/g, '').length > 40) return extract(text);
     // A scanned PDF has pictures instead of text.
     const shots: Blob[] = [];
     for (let n = 1; n <= Math.min(doc.numPages, 5); n++) {
@@ -150,7 +173,38 @@ export async function fileToText(file: File, onProgress?: Progress): Promise<str
   throw new Error('type');
 }
 
-async function ocr(images: Blob[], onProgress?: Progress) {
+async function toGray(image: Blob): Promise<Gray> {
+  const pic = await createImageBitmap(image), k = 2600 / Math.max(pic.width, pic.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(pic.width * k); canvas.height = Math.round(pic.height * k);
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.imageSmoothingQuality = 'high';
+  c.drawImage(pic, 0, 0, canvas.width, canvas.height); pic.close();
+  const { data } = c.getImageData(0, 0, canvas.width, canvas.height), px = new Uint8ClampedArray(data.length / 4);
+  for (let i = 0; i < px.length; i++) px[i] = data[i * 4] * .3 + data[i * 4 + 1] * .59 + data[i * 4 + 2] * .11;
+  return { w: canvas.width, h: canvas.height, px };
+}
+
+function toBlob({ w, h, px }: Gray): Promise<Blob> {
+  const canvas = document.createElement('canvas'), pic = new ImageData(w, h);
+  canvas.width = w; canvas.height = h;
+  for (let i = 0; i < px.length; i++) { pic.data[i * 4] = pic.data[i * 4 + 1] = pic.data[i * 4 + 2] = px[i]; pic.data[i * 4 + 3] = 255; }
+  canvas.getContext('2d')!.putImageData(pic, 0, 0);
+  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('canvas'))));
+}
+
+/** Words the reader returns, joined back into rows. */
+interface Page { blocks: { paragraphs: { lines: { words: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] }[] }[] }[] | null }
+export const rowsOf = (page: Page, marks: Parameters<typeof restorePoints>[2]) =>
+  (page.blocks ?? []).flatMap(b => b.paragraphs).flatMap(p => p.lines)
+    .map(l => l.words.map(w => restorePoints(w.text, w.bbox, marks)).join(' ')).join('\n')
+    // Common slips in units and names.
+    .replace(/\b[uµp][l1I]U\s*\/\s*m/g, 'uIU/m').replace(/\bHbA[l1I]c/gi, 'HbA1c');
+
+/** Darkness limit and letter height for each reading. */
+export const PASSES = [[.78, 22], [.62, 28]] as const;
+
+async function ocr(images: Blob[], onProgress?: Progress): Promise<Extracted> {
   onProgress?.('recognising');
   const { createWorker } = await import('tesseract.js');
   const dir = new URL('ocr/', document.baseURI).href;
@@ -158,9 +212,23 @@ async function ocr(images: Blob[], onProgress?: Progress) {
     workerPath: `${dir}worker.min.js`, corePath: dir, langPath: dir, workerBlobURL: false, cacheMethod: 'none',
   });
   try {
-    await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '6' as never });
-    const out: string[] = [];
-    for (const i of images) out.push((await w.recognize(i)).data.text);
-    return out.join('\n');
+    await w.setParameters({ tessedit_pageseg_mode: '6' as never });
+    const read = async (g: Gray, pass: number) => {
+      const c = clean(g, ...PASSES[pass]);
+      if (c.letters < 12) return { c, text: '' }; // not a page of text
+      return { c, text: rowsOf((await w.recognize(await toBlob(c.img), {}, { blocks: true })).data as Page, c.marks) };
+    };
+    const texts = PASSES.map(() => [] as string[]);
+    for (const i of images) {
+      let g = await toGray(i), first = await read(g, 0);
+      // Nothing found: the page may be on its side or upside down.
+      if (!extractResults(first.text).length && first.c.letters > 40) for (const turns of first.c.sideways ? [1, 3] : [2]) {
+        const turned = rotate(g, turns), again = await read(turned, 0);
+        if (extractResults(again.text).length) { g = turned; first = again; break; }
+      }
+      texts[0].push(first.text); texts[1].push((await read(g, 1)).text);
+    }
+    const [a, b] = texts.map(t => extract(t.join('\n')));
+    return merge(a, b);
   } finally { await w.terminate(); }
 }

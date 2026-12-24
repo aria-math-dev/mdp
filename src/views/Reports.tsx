@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DEMO_PAGE, Field, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
 import { judge, latest, readings, TEST, TESTS } from '../core/labs';
-import { extract, fileToText, type Extracted } from '../core/extract';
+import { extract, readFile, type Extracted } from '../core/extract';
 import { DRUG } from '../core/meds';
 import { sampleReport } from '../core/sample';
 import { isDate, today } from '../core/dates';
@@ -46,16 +46,16 @@ export function AddReport() {
   const { person, go, update, vault } = useApp(), { t, x } = useT();
   const [step, setStep] = useState<'pick' | 'reading' | 'recognising' | 'check'>('pick');
   const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState(false);
-  const [rows, setRows] = useState<Row[]>([]), [kind, setKind] = useState<DocKind>('lab'), [title, setTitle] = useState(''), [date, setDate] = useState(today());
+  const [rows, setRows] = useState<Row[]>([]), [kind, setKind] = useState<DocKind>('lab'), [title, setTitle] = useState(''), [date, setDate] = useState(today()), [dateUnsure, setDateUnsure] = useState(false);
   const [drugs, setDrugs] = useState<string[]>([]), [sure, setSure] = useState(false);
 
   const review = (e: Extracted) => {
     setRows(e.results.map(r => ({ key: r.test, test: r.test, value: String(r.value), lo: r.refLo?.toString() ?? '', hi: r.refHi?.toString() ?? '', unsure: r.unsure, line: r.line })));
-    setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
+    setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
   };
   const load = async (f: File) => {
     setError(false); setFile(f); setStep('reading');
-    try { review(extract(await fileToText(f, setStep))); } catch (e) { console.error(e); setError(true); setStep('pick'); }
+    try { review(await readFile(f, setStep)); } catch (e) { console.error(e); setError(true); setStep('pick'); }
   };
   const edit = (key: string, p: Partial<Row>) => { setRows(rs => rs.map(r => r.key === key ? { ...r, ...p } : r)); setSure(false); };
   const bad = (r: Row) => { const v = n(r.value), [lo, hi] = TEST[r.test].plausible; return v == null || Number.isNaN(v) || v < lo || v > hi; };
@@ -80,8 +80,10 @@ export function AddReport() {
       <button className="plain" onClick={() => { setFile(null); review({ kind: 'lab', date: null, results: [], drugs: [] }); }}>{t('byHand')}</button></div></>;
 
   return <><Head title={t('check')} sub={rows.length ? t('checkWhy') : t('noneFound')} back={() => setStep('pick')} />
+    {!rows.length && file?.type.startsWith('image/') && <p className="warn" role="status">{t('retake')}</p>}
     <div className="grid3"><Field label={t('kind')}><select value={kind} onChange={e => setKind(e.target.value as DocKind)}>{(Object.keys(KIND) as DocKind[]).map(k => <option key={k} value={k}>{x(KIND[k])}</option>)}</select></Field>
-      <Field label={t('title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field><Field label={t('date')}><input type="date" max={today()} value={date} onChange={e => setDate(e.target.value)} /></Field></div>
+      <Field label={t('title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field><Field label={t('date')}><input type="date" max={today()} value={date} onChange={e => { setDate(e.target.value); setDateUnsure(false); }} /></Field></div>
+    {dateUnsure && <p className="warn">{t('date')}: {t('unsure')}</p>}
     <ul className="checks">{rows.map(r => <li key={r.key} className={r.unsure ? 'unsure' : ''}>
       <div className="line"><b>{x(TEST[r.test].name)}</b><button className="plain" onClick={() => { setRows(rs => rs.filter(q => q.key !== r.key)); setSure(false); }}>{t('remove')}</button></div>
       <div className="nums"><label><input inputMode="decimal" aria-label={x(TEST[r.test].name)} aria-invalid={r.value !== '' && bad(r)} value={r.value} onChange={e => edit(r.key, { value: e.target.value.replace(/,/g, '') })} /> {TEST[r.test].unit}</label>
