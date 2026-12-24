@@ -100,7 +100,8 @@ function fit(pts: { x: number; y: number; s: number }[], w: number, h: number): 
 }
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
-export interface Cleaned { img: Gray; sideways: boolean; letters: number; marks: Box[] }
+/** `raw` is the straightened photo itself, before any mark was rubbed out. */
+export interface Cleaned { img: Gray; raw: Gray; sideways: boolean; letters: number; marks: Box[] }
 
 export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
   const { w, h } = src, flat = flatten(src), dark = new Uint8Array(w * h);
@@ -151,7 +152,7 @@ export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
     const [x, y] = spin(px, py), yy = y - drift(x, y);
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy);
   }
-  if (x1 <= x0 || y1 <= y0) return { img: src, sideways: false, letters: kept.length, marks: [] };
+  if (x1 <= x0 || y1 <= y0) return { img: src, raw: src, sideways: false, letters: kept.length, marks: [] };
   const pad = size * 2; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
   // The reader does best with letters about this many dots tall.
   const zoom = Math.min(2.5, Math.max(.6, tall / size)), W = Math.round((x1 - x0) * zoom), H = Math.round((y1 - y0) * zoom);
@@ -161,7 +162,7 @@ export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
   for (let i = 0; i < near.length; i++) if (id[i] && blobs[id[i]].keep) near[i] = 1;
   const halo = box(near, w, h, Math.max(1, Math.round(size * .1))), page = new Float32Array(w * h);
   for (let i = 0; i < page.length; i++) page[i] = halo[i] > 0 && !(id[i] && !blobs[id[i]].keep) ? Math.min(1, Math.max(0, (flat[i] - .3) / .62)) * 255 : 255;
-  const out = new Uint8ClampedArray(W * H).fill(255);
+  const out = new Uint8ClampedArray(W * H).fill(255), raw = new Uint8ClampedArray(W * H).fill(255);
   for (let Y = 0, o = 0; Y < H; Y++) for (let X = 0; X < W; X++, o++) {
     const x = x0 + X / zoom, y = y0 + Y / zoom, yy = y + drift(x, y);
     const sx = (x - cx) * cos - (yy - cy) * sin + cx, sy = (x - cx) * sin + (yy - cy) * cos + cy;
@@ -169,13 +170,14 @@ export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
     if (ix < 0 || iy < 0 || ix >= w - 1 || iy >= h - 1) continue;
     const tx = sx - ix, ty = sy - iy, i = iy * w + ix;
     out[o] = (page[i] * (1 - tx) + page[i + 1] * tx) * (1 - ty) + (page[i + w] * (1 - tx) + page[i + w + 1] * tx) * ty;
+    raw[o] = (src.px[i] * (1 - tx) + src.px[i + 1] * tx) * (1 - ty) + (src.px[i + w] * (1 - tx) + src.px[i + w + 1] * tx) * ty;
   }
   const place = (b: Blob_): Box => {
     const [mx, my] = spin((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), X = (mx - x0) * zoom, Y = (my - drift(mx, my) - y0) * zoom;
     const a = (b.x1 - b.x0 + 1) * zoom / 2, c = (b.y1 - b.y0 + 1) * zoom / 2;
     return { x0: X - a, y0: Y - c, x1: X + a, y1: Y + c };
   };
-  return { img: { w: W, h: H, px: out }, sideways, letters: kept.length, marks: all.filter(b => b.keep).map(place) };
+  return { img: { w: W, h: H, px: out }, raw: { w: W, h: H, px: raw }, sideways, letters: kept.length, marks: all.filter(b => b.keep).map(place) };
 }
 
 /** Quarter turns clockwise. */

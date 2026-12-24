@@ -5,10 +5,10 @@
 import { DRUGS } from './meds';
 import { TESTS, type LabTest } from './labs';
 import { isDate, today } from './dates';
-import { clean, DOUBT, restorePoints, rotate, type Gray } from './photo';
+import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from './photo';
 import type { DocKind } from './types';
 
-export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string }
+export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string; /** that line of the photo, as a picture */ pic?: string }
 export interface Extracted { kind: DocKind; date: string | null; dateUnsure?: boolean; results: Found[]; drugs: string[] }
 
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
@@ -201,6 +201,25 @@ export const rowsOf = (page: Page, marks: Parameters<typeof restorePoints>[2]) =
     // Common slips in units and names.
     .replace(/\b[uµp][l1I]U\s*\/\s*m/g, 'uIU/m').replace(/\bHbA[l1I]c/gi, 'HbA1c');
 
+/** The words of one line cut from the photo and set closer together, so the line fits a phone. */
+function strip(g: Gray, words: Box[]): string {
+  const y0 = Math.max(0, Math.min(...words.map(b => b.y0)) - 8), y1 = Math.min(g.h, Math.max(...words.map(b => b.y1)) + 8), h = Math.ceil(y1 - y0), gap = 14;
+  const cuts = words.map((b, i) => {
+    const a = i ? Math.max(0, (b.x0 - words[i - 1].x1) / 2) : h, z = words[i + 1] ? Math.max(0, (words[i + 1].x0 - b.x1) / 2) : h;
+    const x0 = Math.max(0, Math.floor(b.x0 - Math.min(a, h * .5))), x1 = Math.min(g.w, Math.ceil(b.x1 + Math.min(z, h * .5)));
+    return [x0, Math.max(1, x1 - x0)];
+  });
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d')!;
+  canvas.width = cuts.reduce((s, q) => s + q[1] + gap, -gap); canvas.height = h; c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, h);
+  let at = 0;
+  for (const [x0, w] of cuts) {
+    const pic = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = g.px[(Math.floor(y0) + y) * g.w + x0 + x] ?? 255, o = (y * w + x) * 4; pic.data[o] = pic.data[o + 1] = pic.data[o + 2] = v; pic.data[o + 3] = 255; }
+    c.putImageData(pic, at, 0); at += w + gap;
+  }
+  return canvas.toDataURL('image/jpeg', .85);
+}
+
 /** Darkness limit and letter height for each reading. */
 export const PASSES = [[.78, 22], [.62, 28]] as const;
 
@@ -215,10 +234,14 @@ async function ocr(images: Blob[], onProgress?: Progress): Promise<Extracted> {
     await w.setParameters({ tessedit_pageseg_mode: '6' as never });
     const read = async (g: Gray, pass: number) => {
       const c = clean(g, ...PASSES[pass]);
-      if (c.letters < 12) return { c, text: '' }; // not a page of text
-      return { c, text: rowsOf((await w.recognize(await toBlob(c.img), {}, { blocks: true })).data as Page, c.marks) };
+      if (c.letters < 12) return { c, text: '', show: () => undefined }; // not a page of text
+      const page = (await w.recognize(await toBlob(c.img), {}, { blocks: true })).data as Page, text = rowsOf(page, c.marks);
+      const boxes = (page.blocks ?? []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => l.words.map(q => q.bbox));
+      const rows = text.split('\n').map(l => l.replaceAll(DOUBT, '').replace(/\s+/g, ' ').trim());
+      const show = (line: string) => { const i = rows.indexOf(line); return i < 0 || !boxes[i]?.length ? undefined : strip(c.raw, boxes[i]); };
+      return { c, text, show };
     };
-    const texts = PASSES.map(() => [] as string[]);
+    const texts = PASSES.map(() => [] as string[]), shows = PASSES.map(() => [] as ((line: string) => string | undefined)[]);
     for (const i of images) {
       let g = await toGray(i), first = await read(g, 0);
       // Nothing found: the page may be on its side or upside down.
@@ -226,9 +249,14 @@ async function ocr(images: Blob[], onProgress?: Progress): Promise<Extracted> {
         const turned = rotate(g, turns), again = await read(turned, 0);
         if (extractResults(again.text).length) { g = turned; first = again; break; }
       }
-      texts[0].push(first.text); texts[1].push((await read(g, 1)).text);
+      const second = await read(g, 1);
+      texts[0].push(first.text); shows[0].push(first.show); texts[1].push(second.text); shows[1].push(second.show);
     }
-    const [a, b] = texts.map(t => extract(t.join('\n')));
+    const [a, b] = texts.map((t, i) => {
+      const e = extract(t.join('\n'));
+      for (const r of e.results) for (const show of shows[i]) r.pic ??= show(r.line);
+      return e;
+    });
     return merge(a, b);
   } finally { await w.terminate(); }
 }

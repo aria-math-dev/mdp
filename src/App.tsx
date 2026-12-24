@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppCtx, Icon, LangCtx, Mark, useT, type App } from './ctx';
+import { AppCtx, DEMO_PAGE, Icon, LangCtx, Mark, useT, type App } from './ctx';
 import { initStore, Vault } from './core/vault';
 import { LANGS, MAX_PROFILES, type Data, type Lang } from './core/types';
 import { ageYears } from './core/dates';
@@ -12,6 +12,7 @@ import { Vaccines } from './views/Vaccines';
 import { Emergency } from './views/Emergency';
 import { DoctorView, Settings } from './views/Settings';
 import { Person } from './views/Person';
+import { ReceivePerson } from './views/Share';
 
 const IDLE_MS = 5 * 60_000;
 const pref = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -99,7 +100,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   const app: App = { data, person, vault, update, go, pick: setWho, lock };
 
   if (person && doctorUntil) return <AppCtx value={app}><DoctorView until={doctorUntil} /></AppCtx>;
-  if (!person) return <AppCtx value={app}><main className="page"><Person first /></main></AppCtx>;
+  if (!person) return <AppCtx value={app}><main className="page"><Person first />{!DEMO_PAGE && <ReceivePerson />}</main></AppCtx>;
 
   // The vaccine schedule is for children; switching to an adult goes back to their own page.
   const shown = screen === 'vaccines' && ageYears(person.dob) >= 18 ? 'home' : screen;

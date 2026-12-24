@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DEMO_PAGE, Field, Head, Icon, TierGroups, useApp, useT } from '../ctx';
+import { DEMO_PAGE, Field, fmt, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
 import { judge, latest, readings, TEST, TESTS } from '../core/labs';
 import { extract, readFile, type Extracted } from '../core/extract';
@@ -39,18 +39,18 @@ export function Reports() {
     </>}</>;
 }
 
-interface Row { key: string; test: string; value: string; lo: string; hi: string; unsure: boolean; line: string }
+interface Row { key: string; test: string; value: string; lo: string; hi: string; unsure: boolean; line: string; pic?: string; seen?: boolean }
 const n = (s: string) => s.trim() === '' ? undefined : Number(s);
 
 export function AddReport() {
-  const { person, go, update, vault } = useApp(), { t, x } = useT();
+  const { data, person, go, update, vault } = useApp(), { t, x } = useT();
   const [step, setStep] = useState<'pick' | 'reading' | 'recognising' | 'check'>('pick');
   const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState(false);
   const [rows, setRows] = useState<Row[]>([]), [kind, setKind] = useState<DocKind>('lab'), [title, setTitle] = useState(''), [date, setDate] = useState(today()), [dateUnsure, setDateUnsure] = useState(false);
   const [drugs, setDrugs] = useState<string[]>([]), [sure, setSure] = useState(false);
 
   const review = (e: Extracted) => {
-    setRows(e.results.map(r => ({ key: r.test, test: r.test, value: String(r.value), lo: r.refLo?.toString() ?? '', hi: r.refHi?.toString() ?? '', unsure: r.unsure, line: r.line })));
+    setRows(e.results.map(r => ({ key: r.test, test: r.test, value: String(r.value), lo: r.refLo?.toString() ?? '', hi: r.refHi?.toString() ?? '', unsure: r.unsure, line: r.line, pic: r.pic })));
     setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
   };
   const load = async (f: File) => {
@@ -60,7 +60,12 @@ export function AddReport() {
   const edit = (key: string, p: Partial<Row>) => { setRows(rs => rs.map(r => r.key === key ? { ...r, ...p } : r)); setSure(false); };
   const bad = (r: Row) => { const v = n(r.value), [lo, hi] = TEST[r.test].plausible; return v == null || Number.isNaN(v) || v < lo || v > hi; };
   const badRange = (r: Row) => { const a = n(r.lo), b = n(r.hi); return Number.isNaN(a) || Number.isNaN(b) || (a != null && b != null && a >= b); };
-  const ok = isDate(date) && date <= today() && !rows.some(r => bad(r) || badRange(r)) && (rows.length ? sure : !!file || !!text.trim());
+  // A number far from the last one is either news or a misread. Both deserve a second look.
+  const before = useMemo(() => new Map(latest(data.reports, person).map(r => [r.test, r.value])), [data.reports, person]);
+  const jump = (r: Row) => { const v = n(r.value), b = before.get(r.test); return v && b && Math.max(v / b, b / v) >= 1.7 ? b : null; };
+  const look = (r: Row) => r.unsure || jump(r) != null;
+  const hard = !!file && rows.length > 0 && rows.filter(r => r.unsure).length * 2 >= rows.length;
+  const ok = isDate(date) && date <= today() && !rows.some(r => bad(r) || badRange(r) || look(r) && !r.seen) && (rows.length ? sure : !!file || !!text.trim());
 
   const store = async () => {
     const report: Report = { id: uid(), profileId: person.id, date, kind, title: title.trim() || x(KIND[kind]), results: rows.map(r => ({ test: r.test, value: n(r.value)!, refLo: n(r.lo), refHi: n(r.hi) })) };
@@ -81,15 +86,18 @@ export function AddReport() {
 
   return <><Head title={t('check')} sub={rows.length ? t('checkWhy') : t('noneFound')} back={() => setStep('pick')} />
     {!rows.length && file?.type.startsWith('image/') && <p className="warn" role="status">{t('retake')}</p>}
+    {hard && <div className="notice"><p>{t('hardPhoto')}</p><button onClick={() => setStep('pick')}>{t('again')}</button></div>}
     <div className="grid3"><Field label={t('kind')}><select value={kind} onChange={e => setKind(e.target.value as DocKind)}>{(Object.keys(KIND) as DocKind[]).map(k => <option key={k} value={k}>{x(KIND[k])}</option>)}</select></Field>
       <Field label={t('title')}><input value={title} onChange={e => setTitle(e.target.value)} /></Field><Field label={t('date')}><input type="date" max={today()} value={date} onChange={e => { setDate(e.target.value); setDateUnsure(false); }} /></Field></div>
     {dateUnsure && <p className="warn">{t('date')}: {t('unsure')}</p>}
-    <ul className="checks">{rows.map(r => <li key={r.key} className={r.unsure ? 'unsure' : ''}>
+    <ul className="checks">{rows.map(r => <li key={r.key} className={look(r) && !r.seen ? 'unsure' : ''}>
       <div className="line"><b>{x(TEST[r.test].name)}</b><button className="plain" onClick={() => { setRows(rs => rs.filter(q => q.key !== r.key)); setSure(false); }}>{t('remove')}</button></div>
+      {r.pic && <img className="strip" src={r.pic} alt={`${t('from')}: ${r.line}`} />}
       <div className="nums"><label><input inputMode="decimal" aria-label={x(TEST[r.test].name)} aria-invalid={r.value !== '' && bad(r)} value={r.value} onChange={e => edit(r.key, { value: e.target.value.replace(/,/g, '') })} /> {TEST[r.test].unit}</label>
         <span><small>{t('labRange')}</small><input inputMode="decimal" aria-label={`${t('labRange')} ${t('low')}`} placeholder={t('low')} aria-invalid={badRange(r)} value={r.lo} onChange={e => edit(r.key, { lo: e.target.value })} /> – <input inputMode="decimal" aria-label={`${t('labRange')} ${t('high')}`} placeholder={t('high')} aria-invalid={badRange(r)} value={r.hi} onChange={e => edit(r.key, { hi: e.target.value })} /></span></div>
       {r.value !== '' && bad(r) && <p className="error">{t('badNumber')}</p>}
-      {r.unsure && <p className="warn">{t('unsure')}</p>}{r.line && <small className="src">{t('from')}: {r.line}</small>}</li>)}</ul>
+      {r.unsure && <p className="warn">{t('unsure')}</p>}{jump(r) != null && <p className="warn">{t('bigChange')} {fmt(jump(r)!)} {TEST[r.test].unit}</p>}
+      {look(r) && <label className="seen"><input type="checkbox" checked={!!r.seen} onChange={e => edit(r.key, { seen: e.target.checked })} />{t('seen')}</label>}{r.line && !r.pic && <small className="src">{t('from')}: {r.line}</small>}</li>)}</ul>
     <Field label={t('addTest')}><select value="" onChange={e => { const id = e.target.value; if (id) { setRows(rs => [...rs, { key: id, test: id, value: '', lo: '', hi: '', unsure: false, line: '' }]); setSure(false); } }}><option value="" />{TESTS.filter(k => !rows.some(r => r.test === k.id)).map(k => <option key={k.id} value={k.id}>{x(k.name)} ({k.unit})</option>)}</select></Field>
     {drugs.length > 0 && <div className="notice"><b>{t('foundMeds')}</b><p>{drugs.map(d => x(DRUG[d].name)).join(', ')}. {t('foundMedsWhy')}</p></div>}
     {rows.length > 0 && <label className="tick"><input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} />{t('confirm')}</label>}
