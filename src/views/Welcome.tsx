@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Beat, Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
+import { Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
 import { healthyRange, judge, latest, TEST, worst } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
@@ -7,6 +7,7 @@ import { sampleData } from '../core/sample';
 import { today } from '../core/dates';
 import { Alerts } from './Meds';
 import { Figure } from './Body';
+import { Pulse } from './Pulse';
 
 /** [test, lowest, highest, step, first shown]. Everything else comes from the app's own rules. */
 const TRY = [['hb', 5, 19, .1, 10.4], ['fbs', 40, 340, 1, 131], ['ldl', 40, 220, 1, 92]] as const;
@@ -45,25 +46,29 @@ function SampleBody() {
 
 const STEPS = [['camera', 's1', 's1why'], ['check', 'check', 's2why'], [null, 's3', 's3why']] as const;
 const MORE = [['shield', 'vaccines', 'moreVax'], ['sos', 'sos', 'moreSos'], ['clock', 'doctor', 'moreDoctor'], ['lock', 'morePrivate', 'morePrivateWhy']] as const;
+const NAV = [['w-try', 'navTry'], ['w-how', 'navHow'], ['w-body', 'body'], ['w-meds', 'meds']] as const;
+const FACTS = [['lock', 'factPrivate'], ['check', 'factOffline'], ['reports', 'factLang']] as const;
 
 /** What a first-time visitor sees: the app shown working, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
   const { t } = useT(), gate = useRef<HTMLElement>(null);
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
-    <header className="wide"><span className="brand"><Mark />Vitalis</span>{languages}</header>
-    <section className="open wide">
-      <div className="pitch"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
+    <header className="wide"><span className="brand"><Mark />Vitalis</span>
+      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>{languages}</header>
+    <section className="open">
+      <Pulse />
+      <div className="pitch wide"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
+        <ul className="facts">{FACTS.map(([icon, k]) => <li key={k}><Icon n={icon} />{t(k)}</li>)}</ul>
         <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><button onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
         <small>{t('demoPass')}</small></div>
-      <Beat />
     </section>
-    <section className="wide split rise">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
-    <section className="wide rise"><h2>{t('stepsTitle')}</h2>
+    <section id="w-try" className="wide split rise">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
+    <section id="w-how" className="wide rise"><h2>{t('stepsTitle')}</h2>
       <ol className="steps">{STEPS.map(([icon, a, b]) => <li key={a}><span className="tile">{icon ? <Icon n={icon} /> : <span className="dots all"><i /><i /><i /></span>}</span><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ol></section>
     <section className="wide pair">
-      <div className="show rise"><h2>{t('bodyTitle')}</h2><p>{t('bodyShow')}</p><SampleBody /></div>
-      <div className="show rise"><h2>{t('medTitle')}</h2><p>{t('medShow')}</p><TryMedicine /></div>
+      <div id="w-body" className="show rise"><h2>{t('bodyTitle')}</h2><p>{t('bodyShow')}</p><SampleBody /></div>
+      <div id="w-meds" className="show rise"><h2>{t('medTitle')}</h2><p>{t('medShow')}</p><TryMedicine /></div>
     </section>
     <section className="wide split rise"><h2>{t('moreTitle')}</h2>
       <ul className="more">{MORE.map(([icon, a, b]) => <li key={a}><span className="tile"><Icon n={icon} /></span><div><h3>{t(a)}</h3><p>{t(b)}</p></div></li>)}</ul></section>

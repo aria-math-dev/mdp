@@ -250,6 +250,21 @@ to{stroke-dashoffset:0}
 .first .tiers{margin:0}
 .home .bodymap>svg{max-height:620px}
 }
+/* The opening screen: heartbeat traces behind the words, calmer where the words are. */
+.welcome>header{position:relative;z-index:2}
+.welcome>header nav{display:none;gap:2px}
+.welcome>header nav button{padding:8px 14px;color:var(--soft);text-decoration:none;font-weight:500}
+.welcome>header nav button:hover{color:var(--ink)}
+.welcome>.open{margin-top:-76px;padding-block:76px 0!important;min-height:min(100svh,940px);display:grid;align-items:center}
+.traces{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;-webkit-mask:linear-gradient(transparent,#000 14%,#000 84%,transparent);mask:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
+.open::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 46% 52% at 27% 54%,color-mix(in srgb,var(--bg) 78%,transparent) 50%,transparent)}
+.open .pitch{padding-block:32px}
+.open .row button:not(.go){background:var(--bg)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.facts li{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--soft);font-size:.9rem;font-weight:600}
+.facts .icon{width:18px;height:18px;color:var(--brand)}
+@media(min-width:900px){.welcome>header nav{display:flex}}
+@media(max-width:899px){.open::after{background:color-mix(in srgb,var(--bg) 72%,transparent)}}
 @media print{.home>section:not(#at-sos),.home .lead{display:none!important}
 .home .rise{animation:none!important;opacity:1!important}
 .home .duo{display:block}
