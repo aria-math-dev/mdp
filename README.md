@@ -44,9 +44,11 @@ After the first visit it works offline. `npm run build:preview-page` makes a cut
 - Numbers read from a file are never saved until a person confirms them.
 - The browser blocks connections to every other server (Content-Security-Policy in `vite.config.ts`).
 
-## Where it differs from the slides, and why
+## Where it differs from the first version of the slides, and why
 
-| Slide says | App does | Why |
+`Vitalis_corrected.pptx` already has these corrections.
+
+| First slides said | App does | Why |
 |---|---|---|
 | XGBoost protects the database | AES-256-GCM, key wrapped with PBKDF2 | XGBoost predicts; it cannot encrypt or protect anything |
 | AI-trained report simplifier | Fixed, readable limits | There is no labelled data to train on, and every verdict can be checked |
