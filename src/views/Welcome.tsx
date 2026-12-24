@@ -1,13 +1,12 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
+import { Dots, fmt, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
 import { healthyRange, judge, latest, TEST, worst } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
 import { sampleData } from '../core/sample';
-import { today } from '../core/dates';
+import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
 import { Figure } from './Body';
-import { Pulse } from './Pulse';
 
 /** [test, lowest, highest, step, first shown]. Everything else comes from the app's own rules. */
 const TRY = [['hb', 5, 19, .1, 10.4], ['fbs', 40, 340, 1, 131], ['ldl', 40, 220, 1, 92]] as const;
@@ -44,34 +43,47 @@ function SampleBody() {
   return <Figure tier={r => worst(list.filter(q => TEST[q.test].region === r).map(q => q.tier))} />;
 }
 
-const STEPS = [['camera', 's1', 's1why'], ['check', 'check', 's2why'], [null, 's3', 's3why']] as const;
-const MORE = [['shield', 'vaccines', 'moreVax'], ['sos', 'sos', 'moreSos'], ['clock', 'doctor', 'moreDoctor'], ['lock', 'morePrivate', 'morePrivateWhy']] as const;
-const NAV = [['w-try', 'navTry'], ['w-how', 'navHow'], ['w-body', 'body'], ['w-meds', 'meds']] as const;
-const FACTS = [['lock', 'factPrivate'], ['check', 'factOffline'], ['reports', 'factLang']] as const;
+/** Lines of the printed report, worst first, as a doctor would mark it. */
+const LINES = ['k', 'hba1c', 'fbs', 'creat', 'egfr', 'hb', 'na', 'tsh'];
 
-/** What a first-time visitor sees: the app shown working, then the way in. */
+/** A lab report as it is printed, that explains itself line by line. */
+function Paper() {
+  const { t, x } = useT(), [data] = useState(sampleData), [open, setOpen] = useState('k'), who = data.profiles[0], list = latest(data.reports, who);
+  return <div className="paper">
+    <header><b>{who.name}, {ageYears(who.dob)}</b><small>{t('paperHint')}</small></header>
+    <div className="cols" aria-hidden="true"><span>{t('colTest')}</span><span>{t('colResult')}</span><span>{t('healthy')}</span></div>
+    <ul>{LINES.flatMap(id => list.filter(r => r.test === id)).map(r => { const test = TEST[r.test], on = open === r.test;
+      return <li key={r.test} className={`${r.tier} ${on ? 'on' : ''}`}><button aria-expanded={on} onClick={() => setOpen(on ? '' : r.test)}><span>{x(test.name)}</span><b>{fmt(r.value)} <small>{test.unit}</small></b><span>{rangeText(healthyRange(r, who, r.date))}</span></button>
+        {on && <p><b>{r.tier && x(TIER[r.tier])}.</b> {x(test.what)} {r.tier === 'ok' ? t('fine') : x((r.dir === 'lo' ? test.lo : test.hi) ?? UI.callNow)}</p>}</li>; })}</ul>
+  </div>;
+}
+
+const STEPS = [['s1', 's1why'], ['check', 's2why'], ['s3', 's3why']] as const;
+const MORE = [['vaccines', 'moreVax'], ['sos', 'moreSos'], ['doctor', 'moreDoctor'], ['morePrivate', 'morePrivateWhy']] as const;
+const NAV = [['w-try', 'navTry'], ['w-how', 'navHow'], ['w-body', 'body'], ['w-meds', 'meds']] as const;
+
+/** What a first-time visitor sees: a report being read, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
-  const { t } = useT(), gate = useRef<HTMLElement>(null);
+  const { t, lang } = useT(), stop = lang === 'hi' ? '।' : '.', gate = useRef<HTMLElement>(null);
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
-    <header className="wide"><span className="brand"><Mark />Vitalis</span>
-      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>{languages}</header>
-    <section className="open">
-      <Pulse />
-      <div className="pitch wide"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
-        <ul className="facts">{FACTS.map(([icon, k]) => <li key={k}><Icon n={icon} />{t(k)}</li>)}</ul>
-        <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><button onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
-        <small>{t('demoPass')}</small></div>
-    </section>
-    <section id="w-try" className="wide split rise">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
-    <section id="w-how" className="wide rise"><h2>{t('stepsTitle')}</h2>
-      <ol className="steps">{STEPS.map(([icon, a, b]) => <li key={a}><span className="tile">{icon ? <Icon n={icon} /> : <span className="dots all"><i /><i /><i /></span>}</span><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ol></section>
-    <section className="wide pair">
-      <div id="w-body" className="show rise"><h2>{t('bodyTitle')}</h2><p>{t('bodyShow')}</p><SampleBody /></div>
-      <div id="w-meds" className="show rise"><h2>{t('medTitle')}</h2><p>{t('medShow')}</p><TryMedicine /></div>
-    </section>
-    <section className="wide split rise"><h2>{t('moreTitle')}</h2>
-      <ul className="more">{MORE.map(([icon, a, b]) => <li key={a}><span className="tile"><Icon n={icon} /></span><div><h3>{t(a)}</h3><p>{t(b)}</p></div></li>)}</ul></section>
+    <div className="open">
+      <header className="wide"><span className="brand"><Mark />Vitalis</span>
+        <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>{languages}</header>
+      <section className="wide">
+        <div className="pitch"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
+          <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><button onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
+          <small>{t('demoPass')}</small><small>{t('factOffline')}{stop} {t('factLang')}{stop}</small></div>
+        <Paper />
+      </section>
+    </div>
+    <section id="w-try" className="wide split">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
+    <section id="w-how" className="wide"><h2>{t('stepsTitle')}</h2>
+      <ol className="steps">{STEPS.map(([a, b]) => <li key={a}><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ol></section>
+    <section id="w-body" className="wide split">{part('bodyTitle', 'bodyShow')}<SampleBody /></section>
+    <section id="w-meds" className="wide split">{part('medTitle', 'medShow')}<div className="ask"><TryMedicine /></div></section>
+    <section className="wide split"><h2>{t('moreTitle')}</h2>
+      <ul className="more">{MORE.map(([a, b]) => <li key={a}><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ul></section>
     <section className="enter" ref={gate}>{children}</section>
     <p className="fine wide">{t('disclaimer')}</p>
   </main>;

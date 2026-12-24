@@ -33,7 +33,7 @@ export function Root() {
   useEffect(() => { document.documentElement.classList.toggle('big', big); setPref('vitalis-big', big ? '1' : '0'); }, [big]);
   useEffect(() => {
     document.documentElement.dataset.theme = light ? 'light' : 'dark'; setPref('vitalis-light', light ? '1' : '0');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#7a0000' : '#0f0b0b');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#7a0000' : '#141213');
   }, [light]);
   const ctx = useMemo(() => ({ lang, setLang, big, setBig, light, setLight }), [lang, big, light]);
   return <LangCtx value={ctx}>

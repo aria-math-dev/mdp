@@ -5,7 +5,8 @@ export const UI = {
   tagline: ['Simple records, serious privacy', 'सरल रिकॉर्ड, पक्की गोपनीयता', 'எளிய பதிவுகள், உறுதியான தனியுரிமை'],
   // welcome
   navTry: ['Try it', 'आज़माएँ', 'முயன்று பாருங்கள்'], navHow: ['How it works', 'कैसे काम करता है', 'எப்படி வேலை செய்கிறது'],
-  factPrivate: ['Reports stay on your phone', 'रिपोर्ट आपके फ़ोन पर रहती हैं', 'அறிக்கைகள் உங்கள் போனிலேயே இருக்கும்'], factOffline: ['Works without internet', 'बिना इंटरनेट चलता है', 'இணையம் இல்லாமல் இயங்கும்'], factLang: ['English, Hindi and Tamil', 'अंग्रेज़ी, हिन्दी और तमिल', 'ஆங்கிலம், இந்தி, தமிழ்'],
+  factOffline: ['Works without internet', 'बिना इंटरनेट चलता है', 'இணையம் இல்லாமல் இயங்கும்'], factLang: ['English, Hindi and Tamil', 'अंग्रेज़ी, हिन्दी और तमिल', 'ஆங்கிலம், இந்தி, தமிழ்'],
+  colTest: ['Test', 'जाँच', 'பரிசோதனை'], colResult: ['Result', 'नतीजा', 'முடிவு'], paperHint: ['Sample report. Tap a line to see what it means.', 'नमूना रिपोर्ट। मतलब जानने के लिए किसी लाइन पर टैप करें।', 'மாதிரி அறிக்கை. பொருள் அறிய ஒரு வரியைத் தட்டுங்கள்.'],
   heroTitle: ['Your lab report, in plain words', 'आपकी लैब रिपोर्ट, आसान शब्दों में', 'உங்கள் ஆய்வக அறிக்கை, எளிய சொற்களில்'],
   heroWhy: ['Take a photo. Vitalis sorts the results into three groups and tells you what to do next. Everything stays on your phone.', 'फ़ोटो लें। विटालिस नतीजों को तीन हिस्सों में बाँटता है और बताता है कि आगे क्या करें। सब कुछ आपके फ़ोन पर ही रहता है।', 'புகைப்படம் எடுங்கள். விட்டாலிஸ் முடிவுகளை மூன்று குழுக்களாகப் பிரித்து, அடுத்து என்ன செய்வது என்று சொல்லும். எல்லாம் உங்கள் போனிலேயே இருக்கும்.'],
   begin: ['Start with my family', 'अपने परिवार से शुरू करें', 'என் குடும்பத்துடன் தொடங்கு'],
