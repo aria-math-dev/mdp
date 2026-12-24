@@ -57,6 +57,9 @@ export const UI = {
   back: ['Back', 'वापस', 'பின்செல்'], save: ['Save', 'सेव करें', 'சேமி'], cancel: ['Cancel', 'रद्द करें', 'ரத்து'], remove: ['Delete', 'हटाएँ', 'நீக்கு'], edit: ['Edit', 'बदलें', 'திருத்து'],
   sureDelete: ['Delete this for good?', 'इसे हमेशा के लिए हटाएँ?', 'நிரந்தரமாக நீக்கவா?'],
   language: ['Language', 'भाषा', 'மொழி'],
+  notReviewed: ['Not yet reviewed by a doctor or pharmacist', 'अभी तक किसी डॉक्टर या फ़ार्मासिस्ट ने नहीं जाँचा', 'இன்னும் மருத்துவரோ மருந்தாளரோ சரிபார்க்கவில்லை'],
+  byPharmacist: ['Reviewed by a pharmacist', 'फ़ार्मासिस्ट ने जाँचा', 'மருந்தாளர் சரிபார்த்தது'], byDoctor: ['Reviewed by a doctor', 'डॉक्टर ने जाँचा', 'மருத்துவர் சரிபார்த்தது'],
+  reviewedList: ['Reviewed', 'जाँची हुई', 'சரிபார்த்தவை'], noneReviewed: ['None reviewed by a doctor or pharmacist yet', 'अभी तक कोई भी डॉक्टर या फ़ार्मासिस्ट ने नहीं जाँची', 'எதையும் இன்னும் மருத்துவரோ மருந்தாளரோ சரிபார்க்கவில்லை'],
   disclaimer: ['Vitalis explains reports. It does not diagnose, and its medical content is not yet reviewed by a doctor. Never start or stop a medicine because of this app. In an emergency call 112.',
     'विटालिस रिपोर्ट समझाता है, बीमारी नहीं बताता; इसकी जानकारी अभी डॉक्टर ने नहीं जाँची है। इस ऐप के आधार पर दवा शुरू या बंद न करें। आपात स्थिति में 112 पर कॉल करें।',
     'விட்டாலிஸ் அறிக்கைகளை விளக்கும்; நோயைக் கண்டறியாது. இதன் தகவலை மருத்துவர் இன்னும் சரிபார்க்கவில்லை. இதை வைத்து மருந்தைத் தொடங்கவோ நிறுத்தவோ வேண்டாம். அவசரத்தில் 112 அழையுங்கள்.'],
@@ -112,7 +115,9 @@ export const UI = {
   fine: ['In the healthy range. Keep doing what you do.', 'स्वस्थ सीमा में है। ऐसे ही जारी रखें।', 'ஆரோக்கிய வரம்பில் உள்ளது. இப்படியே தொடருங்கள்.'],
   callNow: ['This needs a doctor today, even if you feel well.', 'ठीक लगने पर भी आज ही डॉक्टर को दिखाएँ।', 'நன்றாக உணர்ந்தாலும் இன்றே மருத்துவரைப் பாருங்கள்.'],
   noTier: ['Vitalis cannot judge this for a child or in pregnancy without the range printed on the report. Ask your doctor.', 'बच्चे या गर्भावस्था में रिपोर्ट पर छपी सीमा के बिना विटालिस यह नहीं बता सकता। डॉक्टर से पूछें।', 'குழந்தை அல்லது கர்ப்ப காலத்தில் அறிக்கையில் அச்சிட்ட வரம்பு இன்றி கூற முடியாது. மருத்துவரிடம் கேளுங்கள்.'],
-  healthy: ['Healthy', 'स्वस्थ', 'ஆரோக்கியம்'], oneReading: ['Add one more report to see the change.', 'बदलाव देखने के लिए एक और रिपोर्ट जोड़ें।', 'மாற்றத்தைக் காண இன்னொரு அறிக்கை சேருங்கள்.'],
+  healthy: ['Healthy', 'स्वस्थ', 'ஆரோக்கியம்'], stillGood: ['Healthy, as before', 'पहले की तरह स्वस्थ', 'முன்பு போலவே ஆரோக்கியம்'], nowGood: ['Healthy now', 'अब स्वस्थ', 'இப்போது ஆரோக்கியம்'],
+  closer: ['Closer to healthy than last time', 'पिछली बार से स्वस्थ के ज़्यादा पास', 'கடந்த முறையை விட ஆரோக்கியத்துக்கு அருகில்'], same: ['About the same as last time', 'लगभग पिछली बार जैसा', 'கிட்டத்தட்ட கடந்த முறை போலவே'], further: ['Further from healthy than last time', 'पिछली बार से स्वस्थ से ज़्यादा दूर', 'கடந்த முறையை விட ஆரோக்கியத்திலிருந்து விலகியுள்ளது'],
+  oneReading: ['Add one more report to see the change.', 'बदलाव देखने के लिए एक और रिपोर्ट जोड़ें।', 'மாற்றத்தைக் காண இன்னொரு அறிக்கை சேருங்கள்.'],
   // body
   bodyWhy: ['Touch a part to see what it means.', 'मतलब जानने के लिए अंग छुएँ।', 'பொருள் அறிய ஒரு பகுதியைத் தொடுங்கள்.'], notTested: ['Not tested', 'जाँच नहीं हुई', 'பரிசோதிக்கவில்லை'],
   // meds

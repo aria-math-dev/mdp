@@ -5,6 +5,8 @@ import { sampleData } from '../src/core/sample';
 import type { Profile } from '../src/core/types';
 import { STUDIES } from '../src/core/studies';
 import { MORE_STUDIES } from '../src/core/studies-more';
+import { isDate } from '../src/core/dates';
+import { FIRST_TEN, REVIEWED } from '../src/core/reviewed';
 import { ageRows, ILLNESS, WORKS } from '../src/core/works';
 
 it('explains every medicine and no other', () => expect(Object.keys(WORKS).sort()).toEqual(DRUGS.map(d => d.id).sort()));
@@ -50,4 +52,10 @@ it('gives every medicine a main finding and a harm or limit, each with a link', 
 it('says the same figures in all three languages', () => {
   const figures = (q: string) => (q.match(/\d+(?:[.,]\d+)*/g) ?? []).sort().join(' ');
   for (const [id, list] of Object.entries(MORE_STUDIES)) for (const s of list) for (const k of [1, 2]) expect(figures(s.say[k]), `${id}: ${s.say[0]}`).toBe(figures(s.say[0]));
+});
+
+it('only real medicines are marked as reviewed, with a real date', () => {
+  expect(new Set(FIRST_TEN).size).toBe(10);
+  for (const id of [...FIRST_TEN, ...Object.keys(REVIEWED)]) expect(DRUG[id], id).toBeTruthy();
+  for (const r of Object.values(REVIEWED)) expect(isDate(r.on)).toBe(true);
 });

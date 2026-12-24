@@ -239,3 +239,13 @@ export function latest(reports: Report[], p: Profile): Reading[] {
 }
 export const rank = (t: Tier | null) => t === 'urgent' ? 3 : t === 'improve' ? 2 : t === 'ok' ? 1 : 0;
 export const worst = (ts: (Tier | null)[]): Tier | null => ts.reduce<Tier | null>((a, b) => rank(b) > rank(a) ? b : a, null);
+
+export type Drift = 'stillGood' | 'nowGood' | 'closer' | 'same' | 'further';
+/** The newest value against the one before it: how far each sits outside the healthy range. Changes under 3% of the limit count as the same. */
+export function drift(before: number, now: number, [lo, hi]: Range): Drift | null {
+  if (lo == null && hi == null) return null;
+  const off = (v: number) => lo != null && v < lo ? lo - v : hi != null && v > hi ? v - hi : 0;
+  const a = off(before), b = off(now), limit = (lo != null && Math.max(before, now) <= lo ? lo : hi ?? lo)!;
+  if (!b) return a ? 'nowGood' : 'stillGood';
+  return a && Math.abs(a - b) < limit * .03 ? 'same' : b < a ? 'closer' : 'further';
+}

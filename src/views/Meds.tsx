@@ -6,6 +6,7 @@ import { latest } from '../core/labs';
 import { ageRows, ILLNESS, WORKS, type Illness } from '../core/works';
 import { STUDIES } from '../core/studies';
 import { label } from '../core/labels';
+import { REVIEWED } from '../core/reviewed';
 import { SeeIt } from './Scene';
 import { ics } from '../core/calendar';
 import { ageYears, isDate, today } from '../core/dates';
@@ -22,8 +23,8 @@ export function Alerts({ list, known = true, current = false }: { list: Alert[];
     <ul>{joined(rows).map(([a, ...more], i) => <li key={i}>{a.withMed && <strong>{t('withMed')} {a.withMed}: </strong>}{x(a.why)}{a.condition && ` ${[a, ...more].map(q => x(CONDITION[q.condition!])).join(', ')}.`}</li>)}</ul></div>; })}</>;
 }
 export function DrugInfo({ d }: { d: Drug }) {
-  const { person } = useApp(), { t, x } = useT(), w = WORKS[d.id], age = ageYears(person.dob), worse = Object.entries(d.avoid ?? {}) as [Condition, Level][];
-  return <><SeeIt w={w} /><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
+  const { person } = useApp(), { t, x, day } = useT(), seen = REVIEWED[d.id], w = WORKS[d.id], age = ageYears(person.dob), worse = Object.entries(d.avoid ?? {}) as [Condition, Level][];
+  return <><p className={`checked ${seen ? 'yes' : ''}`}>{seen ? `${t(seen.by === 'doctor' ? 'byDoctor' : 'byPharmacist')}, ${day(seen.on)}` : t('notReviewed')}</p><SeeIt w={w} /><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
       return <li key={r.from} className={r.level ?? ''} aria-current={you || undefined}><b>{r.to == null ? `${r.from}+` : r.to - r.from === 1 ? r.from : `${r.from}–${r.to - 1}`} <small>{t('years')}</small></b>
         <span>{r.level && <strong>{t(r.level === 'stop' ? 'ageStop' : 'ageAsk')}</strong>}{x(r.why)}{you && <em>{person.name}, {age}</em>}</span></li>; })}</ul></section>
     <div className="about"><dl className="info"><div><dt>{t('forWhat')}</dt><dd>{x(d.use)}</dd></div><div><dt>{t('howWorks')}</dt><dd>{x(w.how)}</dd></div>{worse.length > 0 && <div><dt>{t('makesWorse')}</dt><dd>{worse.map(([c]) => x(CONDITION[c])).join(', ')}</dd></div>}{([['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl>
@@ -82,12 +83,13 @@ export function Lookup() {
   const level = (list: Alert[]) => list.some(a => a.level === 'stop') ? 'stop' : list.length ? 'care' : null;
   const sorted = useMemo(() => [...DRUGS].sort((a, b) => x(a.name).localeCompare(x(b.name), lang)), [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const s = q.trim().toLowerCase(), hits = sorted.filter(d => (!ill || WORKS[d.id].for.includes(ill)) && (!s || d.names.some(n => n.includes(s)) || d.name.some(n => n.toLowerCase().includes(s))));
-  const groups = new Map<string, Drug[]>(); for (const d of hits) { const k = [...x(d.name)][0].toUpperCase(); groups.set(k, [...groups.get(k) ?? [], d]); }
+  const groups = new Map<string, Drug[]>(), done = hits.filter(d => REVIEWED[d.id]); if (done.length) groups.set(t('reviewedList'), done);
+  for (const d of hits) if (!REVIEWED[d.id]) { const k = [...x(d.name)][0].toUpperCase(); groups.set(k, [...groups.get(k) ?? [], d]); }
   const d = open ? DRUG[open] : null;
   if (d) { const found = check(d);
     return <><Head title={x(d.name)} sub={d.names.slice(1).map(n => n[0].toUpperCase() + n.slice(1)).join(', ')} back={() => setOpen(null)} tone={level(found) ?? 'clear'} aside={<><h2>{t('checkedFor')} {person.name}</h2><Alerts list={found} /></>} /><DrugInfo d={d} /></>; }
   return <><Head title={t('lookup')} back={() => go('meds')} aside={<><Field label={t('medName')}><input id="lookup" type="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} /></Field>
       <Field label={t('illness')}><select id="illness" value={ill ?? ''} onChange={e => setIll((e.target.value || null) as Illness | null)}><option value="">{t('anyIllness')}</option>{(Object.keys(ILLNESS) as Illness[]).map(k => <option key={k} value={k}>{x(ILLNESS[k])}</option>)}</select></Field></>} />
-    <div className="key"><p role="status"><b>{hits.length}</b> {t('medCount')}</p><p>{t('checkedFor')} {person.name}:</p><p><i className="flag stop" />{t('stop')}</p><p><i className="flag care" />{t('care')}</p></div>
+    <div className="key"><p role="status"><b>{hits.length}</b> {t('medCount')}</p><p>{t('checkedFor')} {person.name}:</p><p><i className="flag stop" />{t('stop')}</p><p><i className="flag care" />{t('care')}</p>{!done.length && <p className="none">{t('noneReviewed')}</p>}</div>
     {hits.length ? <div className="index">{[...groups].map(([k, ds]) => <section key={k}><h2>{k}</h2><ul className="list">{ds.map(h => { const l = level(check(h)); return <li key={h.id}><button onClick={() => { setOpen(h.id); scrollTo(0, 0); }}><b>{x(h.name)}</b>{l && <i className={`flag ${l}`} role="img" aria-label={t(l)} />}<small>{x(h.use)}</small></button></li>; })}</ul></section>)}</div> : <Alerts list={[]} known={false} />}</>;
 }

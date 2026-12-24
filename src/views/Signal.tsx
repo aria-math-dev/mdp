@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Tier } from '../core/labs';
 
 export interface Line { id: string; tier: Tier | null; off: number }
-const COLOUR: Record<Tier, string> = { ok: '#4cc07f', improve: '#ffab4a', urgent: '#ff8f8c' };
+const COLOUR: Record<Tier, string> = { ok: '#7ed08f', improve: '#f3bb62', urgent: '#ff9f96' };
 const hump = (d: number, wide: number) => Math.exp(-((d / wide) ** 2));
 
 /** The report as lines: one per result. A healthy result runs nearly flat, and the further a result is outside

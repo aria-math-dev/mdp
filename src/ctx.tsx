@@ -38,8 +38,8 @@ export const Dots = ({ tier }: { tier: Tier | null }) => <span className={`dots 
 
 /** The logo: the three dots joined into a V. */
 export const Mark = () => <svg className="mark" viewBox="0 0 120 100" aria-hidden="true">
-  <path d="M20 20L60 80L100 20" fill="none" stroke="#fffbdd" strokeWidth="9" />
-  <g stroke="#fffbdd" strokeWidth="5"><circle cx="20" cy="20" r="14" fill="#4cc07f" /><circle cx="60" cy="80" r="14" fill="#ffab4a" /><circle cx="100" cy="20" r="14" fill="#ff7a78" /></g>
+  <path d="M20 20L60 80L100 20" fill="none" stroke="#f7fbe9" strokeWidth="9" />
+  <g stroke="#f7fbe9" strokeWidth="5"><circle cx="20" cy="20" r="14" fill="#7ed08f" /><circle cx="60" cy="80" r="14" fill="#f3bb62" /><circle cx="100" cy="20" r="14" fill="#ff9189" /></g>
 </svg>;
 
 /** The opening of a section on the main page: a ruled title line, with what you can do there at its end. */
