@@ -9,3 +9,9 @@ self.addEventListener('activate', e => {
   // Not part of waitUntil: the reload needs this worker, and this worker is only free once activation has ended.
   ready.then(() => self.clients.matchAll({ type: 'window' })).then(all => all.forEach(c => { c.navigate(c.url).catch(() => {}); }));
 });
+
+// A tap on a dose reminder brings Vitalis to the front, or opens it.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => all.length ? all[0].focus() : self.clients.openWindow(self.registration.scope)));
+});
