@@ -1,0 +1,51 @@
+/** How each medicine works, what it is taken for, and who it suits by age. NOT YET CLINICALLY REVIEWED - see README. */
+import type { Drug, Level } from './meds';
+import type { L } from './types';
+
+export type Illness = 'sugar' | 'pressure' | 'heart' | 'pain' | 'infection' | 'allergy' | 'stomach' | 'thyroid';
+export const ILLNESS: Record<Illness, L> = {
+  sugar: ['Diabetes', 'मधुमेह', 'நீரிழிவு'], pressure: ['High blood pressure', 'हाई ब्लड प्रेशर', 'உயர் ரத்த அழுத்தம்'], heart: ['Heart and stroke', 'दिल और लकवा', 'இதயமும் பக்கவாதமும்'],
+  pain: ['Pain and fever', 'दर्द और बुखार', 'வலியும் காய்ச்சலும்'], infection: ['Bacterial infection', 'बैक्टीरिया का संक्रमण', 'பாக்டீரியா தொற்று'], allergy: ['Allergy', 'एलर्जी', 'ஒவ்வாமை'],
+  stomach: ['Stomach acid', 'पेट का एसिड', 'வயிற்று அமிலம்'], thyroid: ['Thyroid', 'थायरॉइड', 'தைராய்டு'],
+};
+
+const nsaid: L = ['Blocks the body’s signals for pain and swelling. The same signals protect the stomach and kidneys, which is why it can harm them.', 'दर्द और सूजन के संकेत रोकती है। यही संकेत पेट और गुर्दे को बचाते हैं, इसलिए उन्हें नुकसान हो सकता है।', 'வலி, வீக்க சமிக்ஞைகளைத் தடுக்கும். அதே சமிக்ஞைகள் வயிறு, சிறுநீரகத்தைக் காப்பதால் அவற்றுக்குத் தீங்கு வரலாம்.'];
+const platelets: L = ['Stops tiny blood cells called platelets from sticking together into a clot.', 'प्लेटलेट नाम की छोटी रक्त कोशिकाओं को चिपककर थक्का बनाने से रोकती है।', 'பிளேட்லெட் எனும் சிறு ரத்த அணுக்கள் ஒட்டி உறைவதைத் தடுக்கும்.'];
+const wall: L = ['Breaks the wall that bacteria need to live. Viruses have no such wall.', 'बैक्टीरिया की ज़रूरी दीवार तोड़ती है। वायरस में ऐसी दीवार नहीं होती।', 'பாக்டீரியாவுக்குத் தேவையான சுவரை உடைக்கும். வைரஸுக்கு அந்தச் சுவர் இல்லை.'];
+
+export const WORKS: Record<string, { for: Illness[]; how: L }> = {
+  paracetamol: { for: ['pain'], how: ['Acts mostly in the brain to turn down pain and fever. It does little for swelling.', 'ज़्यादातर दिमाग में असर करके दर्द और बुखार घटाती है। सूजन पर असर कम है।', 'பெரும்பாலும் மூளையில் செயல்பட்டு வலி, காய்ச்சலைக் குறைக்கும். வீக்கத்துக்கு அதிகம் உதவாது.'] },
+  ibuprofen: { for: ['pain'], how: nsaid }, diclofenac: { for: ['pain'], how: nsaid },
+  aspirin: { for: ['heart'], how: platelets }, clopidogrel: { for: ['heart'], how: platelets },
+  warfarin: { for: ['heart'], how: ['Blocks vitamin K, which the liver needs to make clotting proteins.', 'विटामिन K को रोकती है, जिससे लिवर थक्का बनाने वाले प्रोटीन बनाता है।', 'ரத்த உறைவுப் புரதங்களை உருவாக்கக் கல்லீரலுக்குத் தேவையான வைட்டமின் K-ஐத் தடுக்கும்.'] },
+  metformin: { for: ['sugar'], how: ['Makes the liver release less sugar and helps the body use its own insulin.', 'लिवर से कम चीनी निकलने देती है और शरीर को अपना इंसुलिन बेहतर इस्तेमाल करने में मदद करती है।', 'கல்லீரல் வெளியிடும் சர்க்கரையைக் குறைத்து, உடல் தன் இன்சுலினைப் பயன்படுத்த உதவும்.'] },
+  glimepiride: { for: ['sugar'], how: ['Pushes the pancreas to release insulin, even if you have not eaten. That is how sugar can fall too low.', 'अग्न्याशय से इंसुलिन निकलवाती है, भले आपने खाना न खाया हो। इसी से चीनी बहुत गिर सकती है।', 'நீங்கள் சாப்பிடாவிட்டாலும் கணையத்தை இன்சுலின் சுரக்க வைக்கும். அதனால் சர்க்கரை மிகவும் குறையலாம்.'] },
+  amlodipine: { for: ['pressure', 'heart'], how: ['Relaxes the muscle in blood vessel walls, so they widen and pressure falls.', 'रक्त नलियों की मांसपेशी ढीली करती है, नलियाँ चौड़ी होती हैं और प्रेशर घटता है।', 'ரத்தக் குழாய்ச் சுவரின் தசையைத் தளர்த்தி விரிவாக்கும்; அழுத்தம் குறையும்.'] },
+  telmisartan: { for: ['pressure', 'heart'], how: ['Blocks a hormone that tightens blood vessels.', 'रक्त नलियों को कसने वाले हार्मोन को रोकती है।', 'ரத்தக் குழாய்களை இறுக்கும் ஹார்மோனைத் தடுக்கும்.'] },
+  spironolactone: { for: ['heart', 'pressure'], how: ['Blocks a hormone that holds salt and water. The body loses water but keeps potassium.', 'नमक और पानी रोकने वाले हार्मोन को रोकती है। पानी निकलता है, पर पोटैशियम रुक जाता है।', 'உப்பு, நீரைத் தேக்கும் ஹார்மோனைத் தடுக்கும். நீர் வெளியேறும், பொட்டாசியம் தங்கும்.'] },
+  atorvastatin: { for: ['heart'], how: ['Slows cholesterol making in the liver, so the liver pulls more of it out of the blood.', 'लिवर में कोलेस्ट्रॉल बनना धीमा करती है, इसलिए लिवर खून से ज़्यादा कोलेस्ट्रॉल खींचता है।', 'கல்லீரலில் கொழுப்பு உருவாவதைக் குறைக்கும்; கல்லீரல் ரத்தத்திலிருந்து அதிகக் கொழுப்பை எடுக்கும்.'] },
+  pantoprazole: { for: ['stomach'], how: ['Switches off the tiny pumps that make stomach acid.', 'पेट में एसिड बनाने वाले छोटे पंप बंद करती है।', 'வயிற்றில் அமிலம் உருவாக்கும் சிறு பம்புகளை நிறுத்தும்.'] },
+  levothyroxine: { for: ['thyroid'], how: ['Is a copy of the hormone that the thyroid gland should make.', 'यह उसी हार्मोन की नकल है जो थायरॉइड ग्रंथि को बनाना चाहिए।', 'தைராய்டு சுரப்பி உருவாக்க வேண்டிய ஹார்மோனின் நகல் இது.'] },
+  amoxicillin: { for: ['infection'], how: wall },
+  azithromycin: { for: ['infection'], how: ['Stops bacteria from making the proteins they need to grow.', 'बैक्टीरिया को बढ़ने के लिए ज़रूरी प्रोटीन बनाने से रोकती है।', 'பாக்டீரியா வளரத் தேவையான புரதங்களை உருவாக்குவதைத் தடுக்கும்.'] },
+  cetirizine: { for: ['allergy'], how: ['Blocks histamine, the signal behind itching and sneezing. Little of it reaches the brain.', 'खुजली और छींक के संकेत हिस्टामिन को रोकती है। दिमाग तक कम पहुँचती है।', 'அரிப்பு, தும்மலுக்குக் காரணமான ஹிஸ்டமினைத் தடுக்கும். மூளையைக் குறைவாகவே அடையும்.'] },
+  chlorpheniramine: { for: ['allergy'], how: ['Blocks histamine too, but reaches the brain easily, so it makes you sleepy.', 'यह भी हिस्टामिन रोकती है, पर दिमाग तक आसानी से पहुँचती है, इसलिए नींद लाती है।', 'இதுவும் ஹிஸ்டமினைத் தடுக்கும்; மூளையை எளிதில் அடைவதால் தூக்கம் வரும்.'] },
+  tramadol: { for: ['pain'], how: ['Acts on the same brain switches as morphine to dull pain. It can also slow breathing.', 'दिमाग में मॉर्फिन वाली जगहों पर असर कर दर्द घटाती है। साँस भी धीमी कर सकती है।', 'மூளையில் மார்ஃபின் செயல்படும் இடங்களில் செயல்பட்டு வலியைக் குறைக்கும். சுவாசத்தையும் மெதுவாக்கலாம்.'] },
+};
+
+const A = {
+  never: ['Only if a specialist prescribes it.', 'केवल विशेषज्ञ के लिखने पर।', 'நிபுணர் எழுதினால் மட்டும்.'],
+  child: ['Ask a doctor. A child’s dose is not an adult’s dose.', 'डॉक्टर से पूछें। बच्चे की खुराक बड़ों जैसी नहीं होती।', 'மருத்துவரிடம் கேளுங்கள். குழந்தையின் அளவு பெரியவர்களின் அளவு அல்ல.'],
+  adult: ['No age warning here. Other illnesses and medicines still matter.', 'उम्र की कोई चेतावनी नहीं। दूसरी बीमारियाँ और दवाएँ फिर भी मायने रखती हैं।', 'வயது எச்சரிக்கை இல்லை. மற்ற நோய்களும் மருந்துகளும் முக்கியம்.'],
+  old: ['No extra age warning here, but ask a doctor. Kidneys slow down with age.', 'उम्र की अलग चेतावनी नहीं, पर डॉक्टर से पूछें। उम्र के साथ गुर्दे धीमे होते हैं।', 'தனி வயது எச்சரிக்கை இல்லை, ஆனால் மருத்துவரிடம் கேளுங்கள். வயதுடன் சிறுநீரகம் மெதுவாகும்.'],
+} satisfies Record<string, L>;
+
+export interface AgeRow { from: number; /** first age no longer covered */ to: number | null; level: Level | null; why: L }
+/** Every age, youngest first. It never says "safe": age alone cannot clear a medicine for someone. */
+export function ageRows(d: Drug): AgeRow[] {
+  const m = d.minAge ?? 0, rows: AgeRow[] = [];
+  if (m) rows.push({ from: 0, to: m, level: 'stop', why: d.ageWhy ?? A.never });
+  if (m < 18) rows.push({ from: m, to: 18, level: 'care', why: A.child });
+  rows.push({ from: 18, to: 65, level: null, why: A.adult }, { from: 65, to: null, level: d.elder?.level ?? null, why: d.elder?.why ?? A.old });
+  return rows;
+}

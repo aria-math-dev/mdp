@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { DEMO_PAGE, Field, Head, Icon, save, useApp, useT } from '../ctx';
 import { CONDITION, FOOD } from '../i18n';
-import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, type Alert, type Drug } from '../core/meds';
+import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, type Alert, type Drug, type Level } from '../core/meds';
 import { latest } from '../core/labs';
+import { ageRows, ILLNESS, WORKS, type Illness } from '../core/works';
 import { ics } from '../core/calendar';
-import { isDate, today } from '../core/dates';
-import { uid, type Food, type Med } from '../core/types';
+import { ageYears, isDate, today } from '../core/dates';
+import { uid, type Condition, type Food, type Med } from '../core/types';
 
 /** `current`: already being taken, so the danger of stopping suddenly counts too. */
 export function Alerts({ list, known = true, current = false }: { list: Alert[]; known?: boolean; current?: boolean }) {
@@ -16,8 +17,11 @@ export function Alerts({ list, known = true, current = false }: { list: Alert[];
     <ul>{rows.map((a, i) => <li key={i}>{a.withMed && <strong>{t('withMed')} {a.withMed}: </strong>}{x(a.why)}{a.condition && ` ${x(CONDITION[a.condition])}.`}</li>)}</ul></div>; })}</>;
 }
 export function DrugInfo({ d }: { d: Drug }) {
-  const { t, x } = useT();
-  return <dl className="info">{([['forWhat', d.use], ['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl>;
+  const { person } = useApp(), { t, x } = useT(), w = WORKS[d.id], age = ageYears(person.dob), worse = Object.entries(d.avoid ?? {}) as [Condition, Level][];
+  return <><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
+      return <li key={r.from} className={r.level ?? ''} aria-current={you || undefined}><b>{r.to == null ? `${r.from}+` : r.to - r.from === 1 ? r.from : `${r.from}–${r.to - 1}`} <small>{t('years')}</small></b>
+        <span>{r.level && <strong>{t(r.level === 'stop' ? 'ageStop' : 'ageAsk')}</strong>}{x(r.why)}{you && <em>{person.name}, {age}</em>}</span></li>; })}</ul></section>
+    <dl className="info"><div><dt>{t('forWhat')}</dt><dd>{x(d.use)}</dd></div><div><dt>{t('howWorks')}</dt><dd>{x(w.how)}</dd></div>{worse.length > 0 && <div><dt>{t('makesWorse')}</dt><dd>{worse.map(([c]) => x(CONDITION[c])).join(', ')}</dd></div>}{([['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl></>;
 }
 
 export function Meds() {
@@ -63,11 +67,12 @@ export function AddMed() {
 
 export function Lookup() {
   const { data, person, go } = useApp(), { t, x } = useT();
-  const [q, setQ] = useState(''), [open, setOpen] = useState<string | null>(null);
-  const s = q.trim().toLowerCase(), hits = DRUGS.filter(d => !s || d.names.some(n => n.includes(s)) || d.name.some(n => n.toLowerCase().includes(s)));
+  const [q, setQ] = useState(''), [open, setOpen] = useState<string | null>(null), [ill, setIll] = useState<Illness | null>(null);
+  const s = q.trim().toLowerCase(), hits = DRUGS.filter(d => (!ill || WORKS[d.id].for.includes(ill)) && (!s || d.names.some(n => n.includes(s)) || d.name.some(n => n.toLowerCase().includes(s))));
   const d = open ? DRUG[open] : null;
   if (d) return <><Head title={x(d.name)} sub={d.names.slice(1).map(n => n[0].toUpperCase() + n.slice(1)).join(', ')} back={() => setOpen(null)} />
     <h2>{t('checkedFor')} {person.name}</h2><Alerts list={checkDrug(d, person, data.meds.filter(m => m.profileId === person.id && m.drug !== d.id && isActive(m)), latest(data.reports, person))} /><DrugInfo d={d} /></>;
   return <><Head title={t('lookup')} back={() => go('meds')} /><Field label={t('medName')}><input id="lookup" type="search" value={q} onChange={e => setQ(e.target.value)} /></Field>
+    <div className="chips" role="group" aria-label={t('forWhat')}>{(Object.keys(ILLNESS) as Illness[]).map(k => <label key={k}><input type="checkbox" checked={ill === k} onChange={() => setIll(ill === k ? null : k)} /><span>{x(ILLNESS[k])}</span></label>)}</div>
     {hits.length ? <ul className="list">{hits.map(h => <li key={h.id}><button onClick={() => { setOpen(h.id); scrollTo(0, 0); }}><b>{x(h.name)}</b><small>{x(h.use)}</small></button></li>)}</ul> : <Alerts list={[]} known={false} />}</>;
 }
