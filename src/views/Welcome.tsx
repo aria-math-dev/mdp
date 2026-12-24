@@ -49,12 +49,7 @@ const report = () => { const data = sampleData(), who = data.profiles[0], list =
 const outside = (r: Reading, who: ReturnType<typeof report>['who']) => { const p = place(r.value, healthyRange(r, who, r.date)); return !p || r.tier === 'ok' ? 0 : r.tier === 'urgent' ? 1 : Math.min(.75, .3 + Math.max(p.from - p.at, p.at - p.to, 0) / 60); };
 
 /** Every result of the sample report as a line behind the opening, the urgent one in the upper middle, the others taking turns. */
-export const heroLines = (p = report()) => {
-  const of = (...tiers: (string | null)[]) => p.all.filter(r => tiers.includes(r.tier)), late = of('improve'), fine = of('ok', null), out: Reading[] = [];
-  while (late.length || fine.length) { const a = late.shift(), b = fine.shift(); if (a) out.push(a); if (b) out.push(b); }
-  out.splice(5, 0, ...of('urgent'));
-  return out.map(r => ({ id: r.test, tier: r.tier, off: outside(r, p.who) }));
-};
+export const heroLines = (p = report()) => p.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, p.who) }));
 
 /** A lab report as it is printed, that explains itself line by line. */
 function Paper({ who, rows, hot, onPoint }: ReturnType<typeof report> & { hot: string; onPoint: (id: string) => void }) {
