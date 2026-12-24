@@ -67,21 +67,21 @@ function RangeBar({ r }: { r: Reading }) {
 export function ResultRow({ r }: { r: Reading }) {
   const { t, x } = useT(), test = TEST[r.test];
   const value = <span className="value">{fmt(r.value)} <small>{test.unit}</small></span>;
-  if (r.tier === 'ok') return <li className="result ok"><details><summary><b>{x(test.name)}</b>{value}</summary><RangeBar r={r} /><p>{x(test.what)} {t('fine')}</p></details></li>;
-  const advice = r.tier === null ? t('noTier') : x((r.dir === 'lo' ? test.lo : test.hi) ?? UI.callNow);
-  return <li className={`result ${r.tier ?? 'none'}`}>
-    <div className="line"><b>{x(test.name)}</b>{value}</div>
-    <RangeBar r={r} />
-    {r.tier === 'urgent' && <p className="now">{t('callNow')}</p>}
-    {r.tier === null ? <p>{x(test.what)} {advice}</p> : <details><summary>{t('meaning')}</summary><p>{x(test.what)} {advice}</p></details>}
-  </li>;
+  const ok = r.tier === 'ok';
+  const advice = ok ? t('fine') : r.tier === null ? t('noTier') : x((r.dir === 'lo' ? test.lo : test.hi) ?? UI.callNow);
+  // The name, the number and the bar are the button; urgent results start open.
+  return <li className={`result ${r.tier ?? 'none'}`}><details open={r.tier === 'urgent' || r.tier === null}>
+    <summary><b>{x(test.name)}</b>{value}{!ok && <RangeBar r={r} />}</summary>
+    {ok && <RangeBar r={r} />}<p>{x(test.what)} {advice}</p>
+  </details></li>;
 }
 export function TierGroups({ list }: { list: Reading[] }) {
-  const { x } = useT();
+  const { t, x } = useT();
   return <>{(['urgent', 'improve', 'ok', null] as const).map(k => {
     const rows = list.filter(r => r.tier === k);
     return rows.length > 0 && <section key={k ?? 'none'} className="tier">
       {k && <h2><Dots tier={k} />{x(TIER[k])}</h2>}
+      {k === 'urgent' && <p className="now">{t('callNow')}</p>}
       <ul className="results">{rows.map(r => <ResultRow key={r.test + r.date} r={r} />)}</ul>
     </section>;
   })}</>;
