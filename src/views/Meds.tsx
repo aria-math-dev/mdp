@@ -4,6 +4,7 @@ import { CONDITION, FOOD } from '../i18n';
 import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, type Alert, type Drug, type Level } from '../core/meds';
 import { latest } from '../core/labs';
 import { ageRows, ILLNESS, WORKS, type Illness } from '../core/works';
+import { STUDIES } from '../core/studies';
 import { ics } from '../core/calendar';
 import { ageYears, isDate, today } from '../core/dates';
 import { uid, type Condition, type Food, type Med } from '../core/types';
@@ -21,7 +22,9 @@ export function DrugInfo({ d }: { d: Drug }) {
   return <><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
       return <li key={r.from} className={r.level ?? ''} aria-current={you || undefined}><b>{r.to == null ? `${r.from}+` : r.to - r.from === 1 ? r.from : `${r.from}–${r.to - 1}`} <small>{t('years')}</small></b>
         <span>{r.level && <strong>{t(r.level === 'stop' ? 'ageStop' : 'ageAsk')}</strong>}{x(r.why)}{you && <em>{person.name}, {age}</em>}</span></li>; })}</ul></section>
-    <dl className="info"><div><dt>{t('forWhat')}</dt><dd>{x(d.use)}</dd></div><div><dt>{t('howWorks')}</dt><dd>{x(w.how)}</dd></div>{worse.length > 0 && <div><dt>{t('makesWorse')}</dt><dd>{worse.map(([c]) => x(CONDITION[c])).join(', ')}</dd></div>}{([['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl></>;
+    <dl className="info"><div><dt>{t('forWhat')}</dt><dd>{x(d.use)}</dd></div><div><dt>{t('howWorks')}</dt><dd>{x(w.how)}</dd></div>{worse.length > 0 && <div><dt>{t('makesWorse')}</dt><dd>{worse.map(([c]) => x(CONDITION[c])).join(', ')}</dd></div>}{([['food', FOOD[d.food]], ['effects', d.effects], ['ifMissed', MISSED[d.missed]], ['ifSkipped', d.skip], ['afterIt', d.after]] as const).map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{x(v)}</dd></div>)}</dl>
+    <section className="studies"><h2>{t('studies')}</h2><p className="muted">{t('studiesWhy')}</p><ul>{STUDIES[d.id].map((s, i) => <li key={i} className={s.found}><b>{t(s.found)}</b><p>{x(s.say)}</p>
+      <a href={s.url} target="_blank" rel="noreferrer">{s.where}{s.mit && ` · ${t('mit')}`}</a></li>)}</ul></section></>;
 }
 
 export function Meds() {

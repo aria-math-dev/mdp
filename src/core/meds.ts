@@ -1,6 +1,6 @@
 /**
  * Medicine catalogue and safety checks. NOT YET CLINICALLY REVIEWED - see README.
- * The elderly rules follow the 2023 AGS Beers Criteria (65 and over).
+ * The elderly rules follow the 2023 AGS Beers Criteria (65 and over); cetirizine and levothyroxine follow their US labels.
  */
 import { ageYears, today } from './dates';
 import type { Reading } from './labs';
@@ -109,7 +109,7 @@ export const DRUGS: Drug[] = [
     use: ['Replaces missing thyroid hormone.', 'थायरॉइड हार्मोन की कमी पूरी करती है।', 'குறைந்த தைராய்டு ஹார்மோனை ஈடுசெய்யும்.'],
     effects: ['If the dose is high: fast heartbeat, sweating, poor sleep.', 'मात्रा ज़्यादा हो तो: तेज़ धड़कन, पसीना, कम नींद।', 'அளவு அதிகமானால்: வேகத் துடிப்பு, வியர்வை, தூக்கமின்மை.'],
     skip: ['Tiredness and weight gain slowly return.', 'थकान और वज़न धीरे-धीरे लौटते हैं।', 'சோர்வு, எடை மெதுவாகத் திரும்பும்.'],
-    after: ['Wait 30-60 minutes before tea, coffee or food. Keep 4 hours from calcium or iron tablets.', 'चाय, कॉफी या भोजन से पहले 30-60 मिनट रुकें। कैल्शियम या आयरन से 4 घंटे दूर रखें।', 'டீ, காபி, உணவுக்கு முன் 30-60 நிமிடம் காத்திருங்கள். கால்சியம், இரும்பு மாத்திரையிலிருந்து 4 மணி இடைவெளி.'], avoid: { heart: 'care' } },
+    after: ['Wait 30-60 minutes before tea, coffee or food. Keep 4 hours from calcium or iron tablets.', 'चाय, कॉफी या भोजन से पहले 30-60 मिनट रुकें। कैल्शियम या आयरन से 4 घंटे दूर रखें।', 'டீ, காபி, உணவுக்கு முன் 30-60 நிமிடம் காத்திருங்கள். கால்சியம், இரும்பு மாத்திரையிலிருந்து 4 மணி இடைவெளி.'], elder: { level: 'care', why: ['After 65 doctors start with a lower dose. Too much can upset the heartbeat.', '65 के बाद डॉक्टर कम खुराक से शुरू करते हैं। ज़्यादा होने पर धड़कन बिगड़ सकती है।', '65 வயதுக்குப் பின் குறைந்த அளவில் தொடங்குவார்கள். அதிகமானால் இதயத்துடிப்பு பாதிக்கலாம்.'] }, avoid: { heart: 'care' } },
   { id: 'amoxicillin', name: ['Amoxicillin', 'एमोक्सिसिलिन', 'அமோக்ஸிசிலின்'], names: ['amoxicillin', 'amoxycillin', 'augmentin', 'mox 500', 'novamox'], cls: ['antibiotic', 'penicillin'], food: 'any', missed: 'usual',
     use: ['Bacterial infections. It does not work for colds.', 'बैक्टीरिया का संक्रमण। सर्दी-ज़ुकाम में काम नहीं करती।', 'பாக்டீரியா தொற்று. சளிக்கு வேலை செய்யாது.'],
     effects: ['Loose stools, rash. Swollen face or trouble breathing: go to hospital.', 'दस्त, चकत्ते। चेहरा सूजे या साँस में दिक्कत हो तो अस्पताल जाएँ।', 'வயிற்றுப்போக்கு, தடிப்பு. முக வீக்கம், மூச்சுத் திணறல்: மருத்துவமனை செல்லுங்கள்.'], skip: courseSkip, after: courseAfter, avoid: { kidney: 'care' } },
@@ -119,7 +119,7 @@ export const DRUGS: Drug[] = [
   { id: 'cetirizine', name: ['Cetirizine', 'सेटिरिज़िन', 'செடிரிசின்'], names: ['cetirizine', 'cetzine', 'okacet', 'alerid'], cls: ['sedating'], food: 'any', missed: 'need',
     use: ['Allergy, sneezing and itching.', 'एलर्जी, छींक और खुजली।', 'ஒவ்வாமை, தும்மல், அரிப்பு.'],
     effects: ['Sleepiness, dry mouth.', 'नींद, मुँह सूखना।', 'தூக்கம், வாய் வறட்சி.'], skip: ['Itching or sneezing may return.', 'खुजली या छींक लौट सकती है।', 'அரிப்பு, தும்மல் திரும்பலாம்.'],
-    after: ['Do not drive if you feel sleepy. Avoid alcohol.', 'नींद आए तो गाड़ी न चलाएँ। शराब से बचें।', 'தூக்கம் வந்தால் வண்டி ஓட்டாதீர்கள். மது வேண்டாம்.'], minAge: 2, ageWhy: ['Children under 2 need a doctor’s advice first.', '2 साल से छोटे बच्चों के लिए पहले डॉक्टर की सलाह लें।', '2 வயதுக்குட்பட்டவர்களுக்கு முதலில் மருத்துவர் ஆலோசனை தேவை.'], avoid: { kidney: 'care' } },
+    after: ['Do not drive if you feel sleepy. Avoid alcohol.', 'नींद आए तो गाड़ी न चलाएँ। शराब से बचें।', 'தூக்கம் வந்தால் வண்டி ஓட்டாதீர்கள். மது வேண்டாம்.'], minAge: 2, ageWhy: ['Children under 2 need a doctor’s advice first.', '2 साल से छोटे बच्चों के लिए पहले डॉक्टर की सलाह लें।', '2 வயதுக்குட்பட்டவர்களுக்கு முதலில் மருத்துவர் ஆலோசனை தேவை.'], elder: { level: 'care', why: ['After 65, ask a doctor about a lower dose. It stays in the body longer.', '65 के बाद कम खुराक के बारे में डॉक्टर से पूछें। यह शरीर में ज़्यादा देर रहती है।', '65 வயதுக்குப் பின் குறைந்த அளவு பற்றி மருத்துவரிடம் கேளுங்கள். இது உடலில் அதிக நேரம் தங்கும்.'] }, avoid: { kidney: 'care' } },
   { id: 'chlorpheniramine', name: ['Chlorpheniramine', 'क्लोरफेनिरामाइन', 'குளோர்பெனிரமைன்'], names: ['chlorpheniramine', 'chlorphenamine', 'avil', 'cheston'], cls: ['sedating'], food: 'any', missed: 'need',
     use: ['Cold and allergy. Found in many cold tablets.', 'सर्दी और एलर्जी। सर्दी की कई गोलियों में होती है।', 'சளி, ஒவ்வாமை. பல சளி மாத்திரைகளில் உள்ளது.'],
     effects: ['Strong sleepiness, dry mouth, trouble passing urine.', 'तेज़ नींद, मुँह सूखना, पेशाब में दिक्कत।', 'அதிக தூக்கம், வாய் வறட்சி, சிறுநீர் சிரமம்.'], skip: ['Sneezing or a runny nose may return.', 'छींक या बहती नाक लौट सकती है।', 'தும்மல், மூக்கு ஒழுகுதல் திரும்பலாம்.'],

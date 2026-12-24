@@ -28,6 +28,7 @@ After the first visit it works offline. `npm run build:preview-page` makes a cut
 | Three-tier report | `src/core/labs.ts`: 27 tests, limits, advice, the `judge` rule |
 | Photo / PDF reading and manual correction | `src/core/extract.ts`, `src/views/Reports.tsx` |
 | Medicine information, age limits, interactions | `src/core/meds.ts`: 19 medicines |
+| How medicines work, age rows, study results with links | `src/core/works.ts`, `src/core/studies.ts` |
 | Body heatmap | `src/views/Body.tsx` |
 | Health timeline | `src/views/Trend.tsx` |
 | Immunization schedule | `src/core/vaccines.ts` |
