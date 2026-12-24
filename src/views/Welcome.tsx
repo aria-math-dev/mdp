@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { DEMO_PAGE, Dots, fmt, Mark, rangeText, useT } from '../ctx';
+import { DEMO_PAGE, Dots, fmt, Icon, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
-import { healthyRange, judge, latest, place, TEST, type Reading } from '../core/labs';
-import { checkDrug, DRUG, isActive } from '../core/meds';
+import { healthyRange, judge, latest, place, TEST, TESTS, type Reading } from '../core/labs';
+import { checkDrug, DRUG, DRUGS, isActive } from '../core/meds';
+import { ILLNESS } from '../core/works';
 import { sampleData } from '../core/sample';
 import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
@@ -68,26 +69,30 @@ function Download() {
 }
 
 const MORE = [['vaccines', 'moreVax'], ['sos', 'moreSos'], ['doctor', 'moreDoctor'], ['morePrivate', 'morePrivateWhy']] as const;
+const PILLS = [['lock', 'factPrivate'], ['check', 'factOffline'], ['globe', 'factLang']] as const;
 const NAV = [['w-how', 'navHow'], ['w-body', 'body'], ['w-try', 'navTry'], ['w-meds', 'meds']] as const;
 
-/** What a first-time visitor sees: a report being read, then the way in. */
+/** What a first-time visitor sees: a report as living lines, how it is read, things to try, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
-  const { t, lang } = useT(), stop = lang === 'hi' ? '।' : '.', gate = useRef<HTMLElement>(null), [paper] = useState(report), [hot, setHot] = useState('k');
+  const { t, x } = useT(), gate = useRef<HTMLElement>(null), [paper] = useState(report), [hot, setHot] = useState('k');
   const [lines] = useState(() => paper.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, paper.who) })));
+  const now = paper.rows.find(r => r.test === hot)!, start = () => gate.current?.scrollIntoView({ behavior: 'smooth' });
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
+    <header className="site"><div className="wide"><span className="brand"><Mark />Vitalis</span>
+      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>
+      <div className="right">{languages}<button className="mine" onClick={start}>{t('begin')}</button></div></div></header>
     <div className="open">
       <Signal lines={lines} hot={hot} onPoint={setHot} />
-      <header className="wide"><span className="brand"><Mark />Vitalis</span>
-        <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>{languages}</header>
-      <section className="wide">
-        <div className="pitch"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
-          <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><Download /><button className="plain" onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
-          <small>{t('demoPass')}</small><small>{t('factOffline')}{stop} {t('factLang')}{stop}</small></div>
-        <Paper {...paper} hot={hot} onPoint={setHot} />
-      </section>
+      <section className="wide"><div className="pitch"><h1>{t('heroTitle')}</h1><p className="tag">{t('heroTag')}</p>
+        <ul className="pills">{PILLS.map(([n, k]) => <li key={k}><Icon n={n} />{t(k)}</li>)}</ul>
+        <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><Download /><button className="plain small-only" onClick={start}>{t('begin')}</button></div>
+        <p className="which"><span className="can">{t('lineHint')}</span><span className={`cur ${now.tier}`}><b>{x(TEST[now.test].name)}</b> {fmt(now.value)} {TEST[now.test].unit} <em>{now.tier && x(TIER[now.tier])}</em></span></p>
+        <small>{t('demoPass')}</small></div></section>
     </div>
+    <dl className="facts wide">{([['0', 'fact0', 'fact0why'], [DRUGS.length, 'factMeds', 'factMedsWhy'], [Object.keys(ILLNESS).length, 'factIll', 'factIllWhy'], [TESTS.length, 'factTests', 'factTestsWhy']] as const).map(([n, a, b]) => <div key={a}><dt>{n}</dt><dd><b>{t(a)}</b>{t(b)}</dd></div>)}</dl>
     <Story />
+    <section id="w-read" className="wide split">{part('readTitle', 'readWhy')}<Paper {...paper} hot={hot} onPoint={setHot} /></section>
     <section id="w-try" className="wide split">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
     <section id="w-meds" className="wide split">{part('medTitle', 'medShow')}<div className="ask"><TryMedicine /></div></section>
     <section className="wide split"><h2>{t('moreTitle')}</h2>

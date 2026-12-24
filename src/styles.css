@@ -446,6 +446,28 @@ a:not(.button){color:inherit;text-underline-offset:3px}
 .checked{margin:0;padding:10px 0;border-bottom:1px solid var(--edge);color:var(--soft);font-weight:600;font-size:.95rem}.checked::before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border:2px solid currentColor;border-radius:50%}
 .checked.yes{color:var(--ok)}.checked.yes::before{background:currentColor}.key .none{flex-basis:100%}
 .way{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;margin:0 0 4px}.way.further b{color:var(--improve)}.way:is(.closer,.nowGood,.stillGood) b{color:var(--ok)}
-/* On a phone the lines would cross the headline, so the opening stays plain there. */
-@media(max-width:899px){.open>.signal{display:none}}
 @media(min-width:700px){.doses{gap:18px 34px}}
+
+/* The opening: one dark screen, the report as living lines behind a big headline, then the numbers. Dark in both themes. */
+.site,.open{--ink:#fbf4ef;--soft:#c4b5b1;--brand:#fff;--main:#fff;--on-main:#1c1416;--line:#ffffff1f;--edge:#ffffff4d;color:var(--ink);color-scheme:dark}
+.site{position:sticky;top:0;z-index:6;background:#100c0de6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.site>.wide{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between;padding-block:10px}
+.site .brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--serif);font-style:italic;color:var(--cream)}
+.site nav{display:none;gap:26px}.site nav button{padding:8px 0;color:var(--soft);text-decoration:none}.site button:hover{background:none;color:#fff}
+.site .right{display:flex;align-items:center;gap:20px}.site .mine{display:none;border:1px solid var(--edge);border-radius:8px;background:none;color:var(--ink);padding:8px 16px;min-height:42px}.site .mine:hover{border-color:#fff}
+.welcome>section{scroll-margin-top:64px}
+.open{background:#100c0d}
+.open>section{display:grid;align-items:center;grid-template-columns:minmax(0,1fr);min-height:calc(100svh - 150px);padding-block:44px 48px}
+.pitch{gap:22px;padding:0}.pitch h1{font-size:clamp(2.9rem,7.4vw,6rem);line-height:.98;letter-spacing:-.03em;max-width:11ch;font-weight:650}
+:is([lang=hi],[lang=ta]) .pitch h1{font-size:clamp(2.1rem,5.2vw,4.1rem);line-height:1.2;max-width:15ch}
+.pitch .tag{font-size:clamp(1.1rem,1.7vw,1.35rem);font-weight:500;color:#ffab4a;max-width:46ch}
+.pills{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}.pills li{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid #ffffff2b;border-radius:99px;background:#1a1415;font-size:.95rem;font-weight:500;color:#e6d9d4}.pills .icon{width:18px;height:18px;color:#ffab4a}
+.open .go{background:var(--cream);border-color:var(--cream);color:#1c1416;padding:14px 26px;border-radius:10px;font-weight:650;box-shadow:0 0 44px #ffe9a02e}.open .go:hover{background:#fff;border-color:#fff}
+.open .row button:not(.go):not(.plain){background:#1a1415;border:1px solid var(--edge);border-radius:10px;padding:14px 24px}.open .row button:not(.go):hover{border-color:#fff}
+.which{display:grid;gap:4px;font-size:1rem!important;max-width:52ch!important}.cur{color:#fff}.cur em{font-style:normal;font-weight:650;margin-left:6px}.cur.urgent em{color:#ff8a87}.cur.improve em{color:#ffab4a}.cur.ok em{color:#4cc07f}
+.pitch small+small{margin:0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:0;padding-block:34px}.facts>div{padding:14px 20px;border-left:1px solid var(--line)}.facts dt{font-size:clamp(2.2rem,4vw,3.2rem);line-height:1.05;font-weight:650;letter-spacing:-.02em}.facts dd{margin:6px 0 0;color:var(--soft);font-size:.98rem}.facts b{display:block;color:var(--brand);font-size:1.08rem}
+@media(min-width:900px){.site nav,.site .mine{display:flex}.open>section{padding-block:40px}.facts{grid-template-columns:repeat(4,minmax(0,1fr))}.facts>div:first-child{border-left:0;padding-left:0}}
+@media(max-width:559px){.site .choices{gap:14px}.facts>div{padding:12px 14px}.facts>div:nth-child(odd){border-left:0;padding-left:0}}
+@media(max-width:699px){.pitch{gap:18px}.pitch .row{order:0}.pitch .pills{order:1}.pitch .which{order:2}.pitch small{order:3}.pills li{padding:4px 12px 4px 8px;font-size:.9rem}.open .go,.open .row button:not(.go):not(.plain){padding:12px 18px}.open>section{padding-block:30px 36px}}
+@media(min-width:900px){.small-only{display:none}}
