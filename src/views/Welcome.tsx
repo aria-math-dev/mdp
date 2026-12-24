@@ -1,12 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Dots, fmt, Mark, rangeText, useT } from '../ctx';
+import { DEMO_PAGE, Dots, fmt, Mark, rangeText, useT } from '../ctx';
 import { TIER, UI, type Key } from '../i18n';
-import { healthyRange, judge, latest, TEST, worst } from '../core/labs';
+import { healthyRange, judge, latest, place, TEST, worst, type Reading } from '../core/labs';
 import { checkDrug, DRUG, isActive } from '../core/meds';
 import { sampleData } from '../core/sample';
 import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
 import { Figure } from './Body';
+import { Signal } from './Signal';
+import { install, isInstalled } from '../core/install';
 
 /** [test, lowest, highest, step, first shown]. Everything else comes from the app's own rules. */
 const TRY = [['hb', 5, 19, .1, 10.4], ['fbs', 40, 340, 1, 131], ['ldl', 40, 220, 1, 92]] as const;
@@ -46,16 +48,28 @@ function SampleBody() {
 /** Lines of the printed report, worst first, as a doctor would mark it. */
 const LINES = ['k', 'hba1c', 'fbs', 'creat', 'egfr', 'hb', 'na', 'tsh'];
 
+const report = () => { const data = sampleData(), who = data.profiles[0], list = latest(data.reports, who); return { who, rows: LINES.flatMap(id => list.filter(r => r.test === id)) }; };
+/** How far outside its healthy range a result sits, 0 to 1, on the same scale the app draws. */
+const outside = (r: Reading, who: ReturnType<typeof report>['who']) => { const p = place(r.value, healthyRange(r, who, r.date)); return !p || r.tier === 'ok' ? 0 : r.tier === 'urgent' ? 1 : Math.min(.75, .3 + Math.max(p.from - p.at, p.at - p.to, 0) / 60); };
+
 /** A lab report as it is printed, that explains itself line by line. */
-function Paper() {
-  const { t, x } = useT(), [data] = useState(sampleData), [open, setOpen] = useState('k'), who = data.profiles[0], list = latest(data.reports, who);
+function Paper({ who, rows, hot, onPoint }: ReturnType<typeof report> & { hot: string; onPoint: (id: string) => void }) {
+  const { t, x } = useT(), [open, setOpen] = useState('k');
   return <div className="paper">
     <header><b>{who.name}, {ageYears(who.dob)}</b><small>{t('paperHint')}</small></header>
     <div className="cols" aria-hidden="true"><span>{t('colTest')}</span><span>{t('colResult')}</span><span>{t('healthy')}</span></div>
-    <ul>{LINES.flatMap(id => list.filter(r => r.test === id)).map(r => { const test = TEST[r.test], on = open === r.test;
-      return <li key={r.test} className={`${r.tier} ${on ? 'on' : ''}`}><button aria-expanded={on} onClick={() => setOpen(on ? '' : r.test)}><span>{x(test.name)}</span><b>{fmt(r.value)} <small>{test.unit}</small></b><span>{rangeText(healthyRange(r, who, r.date))}</span></button>
+    <ul>{rows.map(r => { const test = TEST[r.test], on = open === r.test;
+      return <li key={r.test} className={`${r.tier} ${on ? 'on' : ''} ${hot === r.test ? 'hot' : ''}`} onPointerEnter={() => onPoint(r.test)}><button aria-expanded={on} onFocus={() => onPoint(r.test)} onClick={() => { onPoint(r.test); setOpen(on ? '' : r.test); }}><span>{x(test.name)}</span><b>{fmt(r.value)} <small>{test.unit}</small></b><span>{rangeText(healthyRange(r, who, r.date))}</span></button>
         {on && <p><b>{r.tier && x(TIER[r.tier])}.</b> {x(test.what)} {r.tier === 'ok' ? t('fine') : x((r.dir === 'lo' ? test.lo : test.hi) ?? UI.callNow)}</p>}</li>; })}</ul>
   </div>;
+}
+
+/** The browser's own install window where there is one, and the steps for each device where there is not. */
+function Download() {
+  const { t } = useT(), [steps, setSteps] = useState(false);
+  if (DEMO_PAGE || isInstalled()) return null;
+  return <><button aria-expanded={steps} onClick={async () => { if (!await install()) setSteps(v => !v); }}>{t('install')}</button>
+    {steps && <dl className="get" aria-label={t('installTitle')}><div><dt>Android</dt><dd>{t('inAndroid')}</dd></div><div><dt>iPhone</dt><dd>{t('inPhone')}</dd></div><div><dt>{t('computer')}</dt><dd>{t('inComputer')}</dd></div></dl>}</>;
 }
 
 const STEPS = [['s1', 's1why'], ['check', 's2why'], ['s3', 's3why']] as const;
@@ -64,17 +78,19 @@ const NAV = [['w-try', 'navTry'], ['w-how', 'navHow'], ['w-body', 'body'], ['w-m
 
 /** What a first-time visitor sees: a report being read, then the way in. */
 export function Welcome({ languages, onDemo, busy, children }: { languages: ReactNode; onDemo: () => void; busy: boolean; children: ReactNode }) {
-  const { t, lang } = useT(), stop = lang === 'hi' ? '।' : '.', gate = useRef<HTMLElement>(null);
+  const { t, lang } = useT(), stop = lang === 'hi' ? '।' : '.', gate = useRef<HTMLElement>(null), [paper] = useState(report), [hot, setHot] = useState('k');
+  const [lines] = useState(() => paper.rows.map(r => ({ id: r.test, tier: r.tier, off: outside(r, paper.who) })));
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
     <div className="open">
+      <Signal lines={lines} hot={hot} onPoint={setHot} />
       <header className="wide"><span className="brand"><Mark />Vitalis</span>
         <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}>{t(k)}</button>)}</nav>{languages}</header>
       <section className="wide">
         <div className="pitch"><h1>{t('heroTitle')}</h1><p>{t('heroWhy')}</p>
-          <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><button onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
+          <div className="row"><button className="go" disabled={busy} onClick={onDemo}>{t('demo')}</button><Download /><button className="plain" onClick={() => gate.current?.scrollIntoView({ behavior: 'smooth' })}>{t('begin')}</button></div>
           <small>{t('demoPass')}</small><small>{t('factOffline')}{stop} {t('factLang')}{stop}</small></div>
-        <Paper />
+        <Paper {...paper} hot={hot} onPoint={setHot} />
       </section>
     </div>
     <section id="w-try" className="wide split">{part('tryTitle', 'tryWhy')}<TryNumber /></section>
