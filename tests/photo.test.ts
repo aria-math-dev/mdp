@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from '../src/core/photo';
-import { extractDate, extractResults, merge, rowsOf, type Extracted, type Found } from '../src/core/extract';
+import { differs, extractDate, extractResults, merge, rowsOf, type Extracted, type Found } from '../src/core/extract';
 
 const b = (x0: number, y0: number, x1: number, y1: number): Box => ({ x0, y0, x1, y1 });
 const one = b(0, 0, 10, 20), dot = b(13, 17, 16, 20), six = b(19, 0, 31, 20), H = b(40, 0, 52, 20);
@@ -24,6 +24,15 @@ describe('two readings of one photo', () => {
   it('flags a disagreement and prefers the one with a point', () => expect(merge(found(16), found(1.6)).results[0]).toMatchObject({ value: 1.6, unsure: true }));
   it('flags a number only one reading found', () => expect(merge(found(1.6), { ...found(1), results: [] }).results[0].unsure).toBe(true));
   it('flags a bare number where a decimal is expected', () => expect(merge(found(16), found(16)).results[0].unsure).toBe(true));
+});
+
+describe('a number read once more by itself', () => {
+  it('can restore a point but never remove one', () => { expect(differs('3.41', '341')).toBe(false); expect(differs('341', '3.41')).toBe(true); expect(differs('6.12', '0.12')).toBe(true); expect(differs('1.00', '1')).toBe(false); });
+  it('replaces the first reading only when both photos agree, and stays marked', () => {
+    const f = (value: number, seen: string, alone?: string) => ({ ...found(value), results: [{ ...found(value).results[0], seen, alone }] });
+    expect(merge(f(6.12, '6.12', '0.12'), f(6.12, '6.12', '0.12')).results[0]).toMatchObject({ value: .12, unsure: true });
+    expect(merge(f(6.12, '6.12', '0.12'), f(6.12, '6.12')).results[0]).toMatchObject({ value: 6.12, unsure: true });
+  });
 });
 
 describe('cleaning', () => {

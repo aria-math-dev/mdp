@@ -41,9 +41,10 @@ describe('reading reports', () => {
     const [r] = extractResults('Sodium 135 - 145 mmol/L 128');
     expect(r).toMatchObject({ value: 128, unsure: true });
   });
-  it('flags a missing unit and drops impossible values', () => {
+  it('flags a missing unit, and does not hide an impossible value', () => {
     expect(extractResults('Potassium 4.4')[0].unsure).toBe(true);
-    expect(val('Potassium 440 mmol/L')).toEqual({});
+    // A lost point: shown as read, marked, and the review screen will not save it until it is put right.
+    expect(extractResults('Potassium 440 mmol/L')[0]).toMatchObject({ value: 440, unsure: true });
     expect(extractResults('Platelets 2.1')).toEqual([]);
   });
   it('survives common photo misreadings', () =>

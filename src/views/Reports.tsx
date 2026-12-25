@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DEMO_PAGE, Field, fmt, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
-import { judge, latest, readings, TEST, TESTS } from '../core/labs';
+import { healthyRange, judge, latest, readings, TEST, TESTS } from '../core/labs';
 import { extract, readFile, type Extracted } from '../core/extract';
 import { DRUG } from '../core/meds';
 import { sampleReport } from '../core/sample';
@@ -64,7 +64,9 @@ export function AddReport() {
   // A number far from the last one is either news or a misread. Both deserve a second look.
   const before = useMemo(() => new Map(latest(data.reports, person).map(r => [r.test, r.value])), [data.reports, person]);
   const jump = (r: Row) => { const v = n(r.value), b = before.get(r.test); return v && b && Math.max(v / b, b / v) >= 1.7 ? b : null; };
-  const look = (r: Row) => r.unsure || jump(r) != null;
+  // Outside the range printed on the paper, or ours if none is printed. It may be true, and then it matters most; from a photo it may be a misread.
+  const outside = (r: Row) => { const v = n(r.value); if (v == null || Number.isNaN(v) || bad(r)) return false; const [lo, hi] = r.lo || r.hi ? [n(r.lo), n(r.hi)] : healthyRange({ test: r.test, value: v }, person, isDate(date) ? date : today()); return (lo != null && v < lo) || (hi != null && v > hi); };
+  const look = (r: Row) => r.unsure || jump(r) != null || !!r.pic && outside(r);
   const hard = !!file && rows.length > 0 && rows.filter(r => r.unsure).length * 2 >= rows.length;
   const ok = isDate(date) && date <= today() && !rows.some(r => bad(r) || badRange(r) || look(r) && !r.seen) && (rows.length ? sure : !!file || !!text.trim());
 
@@ -97,7 +99,7 @@ export function AddReport() {
       <div className="nums"><label><input inputMode="decimal" aria-label={x(TEST[r.test].name)} aria-invalid={r.value !== '' && bad(r)} value={r.value} onChange={e => edit(r.key, { value: e.target.value.replace(/,/g, '') })} /> {TEST[r.test].unit}</label>
         <span><small>{t('labRange')}</small><input inputMode="decimal" aria-label={`${t('labRange')} ${t('low')}`} placeholder={t('low')} aria-invalid={badRange(r)} value={r.lo} onChange={e => edit(r.key, { lo: e.target.value })} /> – <input inputMode="decimal" aria-label={`${t('labRange')} ${t('high')}`} placeholder={t('high')} aria-invalid={badRange(r)} value={r.hi} onChange={e => edit(r.key, { hi: e.target.value })} /></span></div>
       {r.value !== '' && bad(r) && <p className="error">{t('badNumber')}</p>}
-      {r.unsure && <p className="warn">{t('unsure')}</p>}{jump(r) != null && <p className="warn">{t('bigChange')} {fmt(jump(r)!)} {TEST[r.test].unit}</p>}
+      {r.unsure && <p className="warn">{t('unsure')}</p>}{outside(r) && <p className="warn">{t('outside')}</p>}{jump(r) != null && <p className="warn">{t('bigChange')} {fmt(jump(r)!)} {TEST[r.test].unit}</p>}
       {look(r) && <label className="seen"><input type="checkbox" checked={!!r.seen} onChange={e => edit(r.key, { seen: e.target.checked })} />{t('seen')}</label>}{r.line && !r.pic && <small className="src">{t('from')}: {r.line}</small>}</li>)}</ul>
     <Field label={t('addTest')}><select value="" onChange={e => { const id = e.target.value; if (id) { setRows(rs => [...rs, { key: id, test: id, value: '', lo: '', hi: '', unsure: false, line: '' }]); setSure(false); } }}><option value="" />{TESTS.filter(k => !rows.some(r => r.test === k.id)).map(k => <option key={k.id} value={k.id}>{x(k.name)} ({k.unit})</option>)}</select></Field>
     {drugs.length > 0 && <div className="notice"><b>{t('foundMeds')}</b><p>{drugs.map(d => x(DRUG[d].name)).join(', ')}. {t('foundMedsWhy')}</p></div>}

@@ -3,12 +3,12 @@
  * person to compare every row with the paper before anything is saved.
  */
 import { DRUGS } from './meds';
-import { TESTS, type LabTest } from './labs';
+import { TEST, TESTS, type LabTest } from './labs';
 import { isDate, today } from './dates';
 import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from './photo';
 import type { DocKind } from './types';
 
-export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string; /** that line of the photo, as a picture */ pic?: string }
+export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string; /** the number as it was read, before units, such as "1.00" */ seen?: string; /** the same number read again by itself, when that gave something else */ alone?: string; /** that line of the photo, as a picture */ pic?: string }
 export interface Extracted { kind: DocKind; date: string | null; dateUnsure?: boolean; results: Found[]; drugs: string[] }
 
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
@@ -47,7 +47,10 @@ function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null
   }
   const okay = (x: number) => x >= t.plausible[0] && x <= t.plausible[1];
   let f = units(t, s.slice(after)) ?? units(t, s), unsure = f == null || !!range && range.index < first.index;
-  if (f == null || !okay(v * f)) {
+  if (f != null && !okay(v * f) && v * f > t.plausible[1] && v * f <= t.plausible[1] * 100 && units(t, s.slice(after, after + 14)) === f) {
+    // The unit is printed right behind it, so another unit is no explanation. A point was probably lost: show it as read, to be put right.
+    unsure = true;
+  } else if (f == null || !okay(v * f)) {
     // No usable unit: accept only if exactly one known unit gives a possible value.
     const fits = [...new Set(t.units.map(u => u[1]))].filter(x => okay(v * x));
     if (okay(v) && f == null) f = 1;
@@ -56,7 +59,7 @@ function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null
     unsure = true;
   }
   if (/[<>]\s*$/.test(rest.slice(0, first.index))) unsure = true;
-  return { value: round(v * f), refLo: lo == null ? undefined : round(lo * f), refHi: hi == null ? undefined : round(hi * f), unsure };
+  return { seen: first[0], value: round(v * f), refLo: lo == null ? undefined : round(lo * f), refHi: hi == null ? undefined : round(hi * f), unsure };
 }
 
 export function extractResults(text: string): Found[] {
@@ -121,17 +124,23 @@ export type Progress = (step: 'reading' | 'recognising') => void;
 /** Tests nearly always printed with a decimal point. */
 const POINTED = /^(hb|hba1c|creat|uric|k|ca|bili|tsh|vitd)$/;
 
+/** Whether reading a number by itself gave another one. Alone it may lose its point, which the whole line kept, but not gain one. */
+export const differs = (seen: string, alone: string) => num(seen) !== num(alone) && !(seen.includes('.') && !alone.includes('.') && seen.replace(/\D/g, '') === alone.replace(/\D/g, ''));
+
 /** Two readings of one photo. A number is trusted only when both agree. */
 export function merge(a: Extracted, b: Extracted): Extracted {
-  const point = (n?: number) => n != null && !Number.isInteger(n);
+  const point = (n?: number) => n != null && !Number.isInteger(n), dotted = (f: Found) => point(f.value) || !!f.seen?.includes('.');
   const ranged = (f: Found) => f.refHi != null && (f.refLo == null || f.refLo < f.refHi);
   const results = [...new Set([...a.results, ...b.results].map(r => r.test))].map(id => {
     const p = a.results.find(r => r.test === id), q = b.results.find(r => r.test === id);
-    const one = !p || !q ? (p ?? q)! : p.unsure && !q.unsure || !point(p.value) && point(q.value) ? q : p, other = one === p ? q : p;
+    const one = !p || !q ? (p ?? q)! : p.unsure && !q.unsure || !dotted(p) && dotted(q) ? q : p, other = one === p ? q : p;
     const range = !ranged(one) && other && ranged(other) || other && point(other.refHi) && !point(one.refHi) ? other : one;
     // Labs print a result with the same decimals as its range, so a bare number may have lost its point.
-    const lost = !point(one.value) && (POINTED.test(id) || point(range.refLo) || point(range.refHi));
-    return { ...one, refLo: range?.refLo, refHi: range?.refHi, unsure: !other || other.value !== one.value || p!.unsure && q!.unsure || lost };
+    const lost = !dotted(one) && (POINTED.test(id) || point(range.refLo) || point(range.refHi));
+    // Read by itself a number has no neighbours to mislead the reader. If both photos then agree on another one, that is proposed, and always to be checked.
+    const again = one.alone && one.alone === (other?.alone ?? other?.seen) && one.seen ? round(one.value / num(one.seen) * num(one.alone)) : null;
+    const better = again != null && Number.isFinite(again) && again >= TEST[id].plausible[0] && again <= TEST[id].plausible[1];
+    return { ...one, ...(better ? { value: again!, seen: one.alone } : {}), refLo: range?.refLo, refHi: range?.refHi, unsure: !other || other.value !== one.value || p!.unsure && q!.unsure || lost || !!p?.alone || !!q?.alone };
   });
   const more = a.results.length >= b.results.length ? a : b;
   return { kind: more.kind, date: a.date ?? b.date, dateUnsure: !a.date || a.date !== b.date, results, drugs: [...new Set([...a.drugs, ...b.drugs])] };
@@ -223,6 +232,16 @@ function strip(g: Gray, words: Box[]): string {
   return canvas.toDataURL('image/jpeg', .85);
 }
 
+/** One word cut out, with white around it and letters of a good size. */
+function cut(g: Gray, b: Box): Promise<Blob> {
+  const m = 5, x0 = Math.max(0, Math.floor(b.x0) - m), y0 = Math.max(0, Math.floor(b.y0) - m), w = Math.min(g.w, Math.ceil(b.x1) + m) - x0, h = Math.min(g.h, Math.ceil(b.y1) + m) - y0, k = 52 / h, pad = 20;
+  const small = document.createElement('canvas'), pic = new ImageData(w, h), big = document.createElement('canvas');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; pic.data[o] = pic.data[o + 1] = pic.data[o + 2] = g.px[(y0 + y) * g.w + x0 + x]; pic.data[o + 3] = 255; }
+  small.width = w; small.height = h; small.getContext('2d')!.putImageData(pic, 0, 0);
+  big.width = Math.round(w * k) + pad * 2; big.height = 52 + pad * 2; const c = big.getContext('2d')!; c.fillStyle = '#fff'; c.fillRect(0, 0, big.width, big.height); c.imageSmoothingQuality = 'high'; c.drawImage(small, pad, pad, Math.round(w * k), 52);
+  return new Promise((ok, no) => big.toBlob(q => q ? ok(q) : no(new Error('canvas'))));
+}
+
 /** Darkness limit and letter height for each reading. */
 export const PASSES = [[.78, 22], [.62, 28]] as const;
 
@@ -237,14 +256,26 @@ async function ocr(images: Blob[], onProgress?: Progress): Promise<Extracted> {
     await w.setParameters({ tessedit_pageseg_mode: '6' as never });
     const read = async (g: Gray, pass: number) => {
       const c = clean(g, ...PASSES[pass]);
-      if (c.letters < 12) return { c, text: '', show: () => undefined }; // not a page of text
+      if (c.letters < 12) return { c, text: '', show: () => undefined, again: async () => new Map<string, string>() }; // not a page of text
       const page = (await w.recognize(await toBlob(c.img), {}, { blocks: true })).data as Page, text = rowsOf(page, c.marks);
       const boxes = (page.blocks ?? []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => l.words.map(q => q.bbox));
       const rows = text.split('\n').map(l => l.replaceAll(DOUBT, '').replace(/\s+/g, ' ').trim());
       const show = (line: string) => { const i = rows.indexOf(line); return i < 0 || !boxes[i]?.length ? undefined : strip(c.raw, boxes[i]); };
-      return { c, text, show };
+      /** Reads each proposed number once more, by itself. Returns the lines where that gave a different one. */
+      const again = async () => {
+        const out = new Map<string, string>(); await w.setParameters({ tessedit_pageseg_mode: '7' as never, tessedit_char_whitelist: '0123456789.,<>' });
+        for (const r of extractResults(text)) {
+          const i = rows.indexOf(r.line), words = text.split('\n')[i]?.split(' ') ?? [], j = words.findIndex(q => /^[<>]?[\d.,]+$/.test(q) && q.replace(/[<>]/g, '') === r.seen);
+          if (j < 0 || !boxes[i]?.[j] || words.length !== boxes[i].length) continue;
+          const said = (await w.recognize(await cut(c.img, boxes[i][j]))).data.text.replace(/[^\d.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+          if (/^\d[\d,]*(\.\d+)?$/.test(said) && differs(r.seen!, said)) out.set(r.line, said);
+        }
+        await w.setParameters({ tessedit_pageseg_mode: '6' as never, tessedit_char_whitelist: '' });
+        return out;
+      };
+      return { c, text, show, again };
     };
-    const texts = PASSES.map(() => [] as string[]), shows = PASSES.map(() => [] as ((line: string) => string | undefined)[]);
+    const texts = PASSES.map(() => [] as string[]), shows = PASSES.map(() => [] as ((line: string) => string | undefined)[]), alone = PASSES.map(() => new Map<string, string>());
     for (const i of images) {
       let g = await toGray(i), first = await read(g, 0);
       // Nothing found: the page may be on its side or upside down.
@@ -253,11 +284,12 @@ async function ocr(images: Blob[], onProgress?: Progress): Promise<Extracted> {
         if (extractResults(again.text).length) { g = turned; first = again; break; }
       }
       const second = await read(g, 1);
+      for (const [i, one] of [first, second].entries()) for (const [line, said] of await one.again()) alone[i].set(line, said);
       texts[0].push(first.text); shows[0].push(first.show); texts[1].push(second.text); shows[1].push(second.show);
     }
     const [a, b] = texts.map((t, i) => {
       const e = extract(t.join('\n'));
-      for (const r of e.results) for (const show of shows[i]) r.pic ??= show(r.line);
+      for (const r of e.results) { r.alone = alone[i].get(r.line); for (const show of shows[i]) r.pic ??= show(r.line); }
       return e;
     });
     return merge(a, b);

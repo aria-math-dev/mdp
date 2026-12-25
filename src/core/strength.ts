@@ -24,8 +24,9 @@ export function bits(pass: string) {
   if (COMMON.has([...s.replace(/[\d!@#$%^&*.\s]+$/, '')].map(c => PLAIN[c] ?? c).join(''))) return 12; // P@ssw0rd123
   const once = (k: string, b: number) => { sum += seen.has(k) ? 1 : b; seen.add(k); };
   for (let i = 0; i < s.length;) {
-    const row = run(s, i); if (row >= 3) { once(s.slice(i, i + row), 5); i += row; continue; }
     const letters = s.slice(i).match(/^[\p{L}\p{M}]+/u)?.[0];
+    if (letters && word(letters)) { once(letters, word(letters)); i += letters.length; continue; } // before rows: "pony" holds p-o-n, the alphabet backwards
+    const row = run(s, i); if (row >= 3) { once(s.slice(i, i + row), 5); i += row; continue; }
     if (letters) {
       // A word made of known words, such as "mothermango", counts as those words.
       let left = letters, parts = 0, all = true;
