@@ -4,6 +4,8 @@ import { DRUG, DRUGS, findDrug } from '../src/core/meds';
 import { askAgain, dueNow, forgetDemo, keep, ringing, shouldRing, slotsOf } from '../src/core/remind';
 import { wantsBackup } from '../src/core/backup';
 import { sampleData } from '../src/core/sample';
+import { calendarKey, ics } from '../src/core/calendar';
+import { mayForget } from '../src/core/device';
 import { PRIVACY } from '../src/core/privacy';
 import { iso } from '../src/core/dates';
 
@@ -48,3 +50,13 @@ it('asks for a backup only when there is something to lose', () => {
 });
 
 it('the privacy page is complete in three languages', () => { for (const s of PRIVACY) for (const l of [s.h, ...s.p]) { expect(l).toHaveLength(3); expect(l[1]).toMatch(/[\u0900-\u097f]/); expect(l[2]).toMatch(/[\u0b80-\u0bff]/); } });
+
+it('the same alarms added twice are the same alarms', () => {
+  const ids = (s: string) => s.match(/UID:.*/g), m = sampleData().meds, a = ics(m, 'x');
+  expect(ids(a)).toEqual(ids(ics(m, 'x'))); expect(new Set(ids(a)).size).toBe(ids(a)!.length);
+  expect(calendarKey(m)).toBe(calendarKey([...m].reverse())); expect(calendarKey(m.slice(1))).not.toBe(calendarKey(m)); expect(calendarKey(m)).not.toMatch(/metformin/i);
+});
+it('only Apple browsers outside the home screen may forget', () => {
+  const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', droid = 'Mozilla/5.0 (Linux; Android 15; Pixel 7)';
+  expect(mayForget(phone, 5, false)).toBe(true); expect(mayForget(phone, 5, true)).toBe(false); expect(mayForget(mac, 5, false)).toBe(true); expect(mayForget(mac, 0, false)).toBe(false); expect(mayForget(droid, 5, false)).toBe(false);
+});

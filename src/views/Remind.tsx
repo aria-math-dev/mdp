@@ -1,22 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { DEMO_PAGE, Icon, useApp, useT } from '../ctx';
+import { DEMO_PAGE, Icon, save, useApp, useT } from '../ctx';
+import { calendarKey, ics } from '../core/calendar';
 import { askAgain, dueNow, isOn, keep, notify, shouldRing, slotsOf } from '../core/remind';
 import { today } from '../core/dates';
 import { latest } from '../core/labs';
-import { checkDrug, DRUG } from '../core/meds';
+import { checkDrug, DRUG, isCurrent } from '../core/meds';
 import type { Med } from '../core/types';
 
 const TICK = 15_000;
 
-/** The switch, with what it can and cannot do said beside it. */
+const CAL = 'vitalis-calendar';
+/** Two ways to be told: the phone's calendar, which rings with the app closed, and this app while it is open. */
 export function Remind() {
   const { data, vault } = useApp(), { t } = useT();
   const [on, setOn] = useState(() => isOn(vault.temporary)), [blocked, setBlocked] = useState(() => 'Notification' in window && Notification.permission === 'denied');
+  const meds = data.meds.filter(m => isCurrent(m) && m.times.length), key = calendarKey(meds);
+  const [made, setMade] = useState<string | null>(() => { if (vault.temporary) return null; try { return localStorage.getItem(CAL); } catch { return null; } }), [fresh, setFresh] = useState(false);
+  const add = () => { save('vitalis-alarms.ics', ics(meds, t('medTime')), 'text/calendar'); setMade(key); setFresh(true); if (!vault.temporary) try { localStorage.setItem(CAL, key); } catch { /* private window */ } };
   const turn = async (v: boolean) => {
     keep(v ? slotsOf(data, today()) : null, vault.temporary); setOn(v); dispatchEvent(new Event('vitalis-remind'));
     if (v && !DEMO_PAGE) setBlocked(!('Notification' in window) || await Notification.requestPermission().catch(() => 'denied') !== 'granted');
   };
-  return <div className="notice"><label className="tick"><input type="checkbox" checked={on} onChange={e => void turn(e.target.checked)} />{t('remind')}</label><p>{t('remindWhy')}</p>{on && blocked && <p role="status">{t('remindNo')}</p>}</div>;
+  const old = made !== null && made !== key;
+  return <div className="notice remind"><b>{t('neverMiss')}</b>{!DEMO_PAGE && (meds.length > 0 || old) && <><p>{t(old ? 'calOld' : 'calOnce')}</p><button className={made === key ? '' : 'main'} onClick={add}>{t('calendar')}</button>{fresh && <p role="status">{t('calDone')}</p>}</>}
+    <label className="tick"><input type="checkbox" checked={on} onChange={e => void turn(e.target.checked)} />{t('remind')}</label><p>{t('remindWhy')}</p>{on && blocked && <p role="status">{t('remindNo')}</p>}</div>;
 }
 
 /** Runs for as long as the page is open, locked or not. While locked it can say only that something is due. */

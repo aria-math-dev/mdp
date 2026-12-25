@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DEMO_PAGE, Field, Head, Icon, save, useApp, useT } from '../ctx';
+import { Field, Head, Icon, useApp, useT } from '../ctx';
 import { CONDITION, FOOD } from '../i18n';
 import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, type Alert, type Drug, type Level } from '../core/meds';
 import { latest } from '../core/labs';
@@ -8,7 +8,6 @@ import { STUDIES } from '../core/studies';
 import { label } from '../core/labels';
 import { REVIEWED } from '../core/reviewed';
 import { SeeIt } from './Scene';
-import { ics } from '../core/calendar';
 import { maybeTwo } from '../core/brands';
 import { Remind } from './Remind';
 import { ageYears, isDate, today } from '../core/dates';
@@ -54,7 +53,6 @@ export function Meds() {
   return <><Head title={t('meds')}><button className="main" onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button><button className="plain" onClick={() => go('lookup')}>{t('lookup')}</button></Head>
     {now.length ? <ul className="meds">{now.map(item)}</ul> : <p className="empty">{t('noMeds')}</p>}
     {now.some(m => m.times.length) && <Remind />}
-    {now.some(m => m.times.length) && !DEMO_PAGE && <div className="notice"><button onClick={() => save('vitalis-alarms.ics', ics(now, t('medTime')), 'text/calendar')}>{t('calendar')}</button><p>{t('calendarWhy')}</p></div>}
     {past.length > 0 && <details><summary>{t('finished')} ({past.length})</summary><ul className="meds">{past.map(item)}</ul></details>}</>;
 }
 

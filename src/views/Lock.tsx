@@ -12,6 +12,7 @@ import { setBackup } from '../core/backup';
 import { today } from '../core/dates';
 import { Privacy } from './Privacy';
 import { NewPass } from './NewPass';
+import { mayForget } from '../core/device';
 import { grade } from '../core/strength';
 
 export const Languages = () => {
@@ -64,13 +65,14 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
       {exists && !demo && door && <Languages />}
       {!keeps && <p className="notice">{t('noStore')}</p>}
       {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>
-        <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); mark(null); keep(null, false); setBackup(null); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
+        <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); mark(null); keep(null, false); setBackup(null); try { localStorage.removeItem('vitalis-calendar'); } catch { /* private window */ } swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
       : demo && mode === 'main' ? <><h2>{t('createTitle')}</h2><p>{t('sampleHere')}</p>{error && <p className="error" role="alert">{t(error)}</p>}<div className="row"><button onClick={() => swap('erase')}>{t('eraseYes')}</button></div></>
       : <form onSubmit={submit}>
         <h2>{t(mode === 'restore' ? 'restore' : exists ? 'unlockTitle' : 'createTitle')}</h2>
         {(mode === 'restore' || !exists) && <p>{t(mode === 'restore' ? 'restoreHint' : 'createWhy')}</p>}
         {mode === 'restore' && <input type="file" accept=".vitalis,application/json" aria-label={t('restore')} onChange={e => setFile(e.target.files?.[0] ?? null)} />}
         {mode === 'main' && exists && bio && <button type="button" className="main" disabled={busy} onClick={() => attempt(() => Vault.unlockBiometric(), 'bioFail')}>{t('unlockBio')}</button>}
+        {mode === 'main' && !exists && mayForget() && <div className="notice ask"><b>{t('iosTitle')}</b><p>{t('iosWhy')}</p><p>{t('iosSteps')}</p></div>}
         {mode === 'main' && !exists ? <NewPass id="pass" label={t('passNew')} pass={pass} again={again} setPass={v => { setPass(v); setError(null); }} setAgain={setAgain} />
           : <Field label={t('pass')}><input id="pass" type="password" autoComplete="current-password" value={pass} onChange={e => setPass(e.target.value)} /></Field>}
         {error && <p className="error" role="alert">{t(error)}</p>}

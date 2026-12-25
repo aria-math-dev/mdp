@@ -13,7 +13,7 @@ import { NewPass } from './NewPass';
 import { grade } from '../core/strength';
 import type { Key } from '../i18n';
 
-export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) {
+export function Settings({ onDoctor, simple, onSimple }: { onDoctor: (minutes: number) => void; simple: boolean; onSimple: (v: boolean) => void }) {
   const { person, go, lock, vault } = useApp(), { t, day } = useT(), copy = useBackup(), { big, setBig, light, setLight } = useContext(LangCtx);
   const [can, setCan] = useState(false), [bio, setBio] = useState(false), [fail, setFail] = useState(false);
   useEffect(() => { if (!DEMO_PAGE) { void Vault.biometricAvailable().then(setCan); void Vault.hasBiometric().then(setBio); } }, []);
@@ -23,7 +23,7 @@ export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) 
     const ok = await vault.enableBiometric().catch(() => false); setBio(ok); setFail(!ok);
   };
   return <><Head title={t('settings')} back={() => go('home')} />
-    <section className="block"><h2>{t('language')}</h2><Languages /><label className="tick"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />{t('big')}</label><label className="tick"><input type="checkbox" checked={light} onChange={e => setLight(e.target.checked)} />{t('light')}</label></section>
+    <section className="block"><h2>{t('language')}</h2><Languages /><label className="tick"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />{t('big')}</label><label className="tick"><input type="checkbox" checked={light} onChange={e => setLight(e.target.checked)} />{t('light')}</label><label className="tick"><input type="checkbox" checked={simple} onChange={e => onSimple(e.target.checked)} />{t('simple')}</label><p className="muted">{t('simpleWhy')}</p></section>
     <section className="block"><h2>{person.name}</h2><button onClick={() => go('edit-person')}>{t('edit')}</button></section>
     <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
     {!DEMO_PAGE && <><SendPerson key={person.id} /><ReceivePerson /></>}

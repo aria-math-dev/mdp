@@ -15,9 +15,11 @@ import { DoctorView, Settings } from './views/Settings';
 import { Person } from './views/Person';
 import { ReceivePerson } from './views/Share';
 import { Privacy } from './views/Privacy';
+import { Simple } from './views/Simple';
 import { Bell, Due } from './views/Remind';
 import { forgetDemo, isOn, keep, slotsOf } from './core/remind';
 import { noteChange } from './core/backup';
+import { isSample } from './views/Backup';
 
 const IDLE_MS = 5 * 60_000;
 const pref = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -61,6 +63,9 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   const [who, setWho] = useState(initial.profiles[0]?.id ?? '');
   const [screen, setScreen] = useState('home');
   const [failed, setFailed] = useState(false);
+  // One device can belong to the person who wants the simple screen. The demo forgets it, so the next visitor sees everything.
+  const [simple, setSimple] = useState(!vault.temporary && !isSample() && pref('vitalis-simple') === '1');
+  const makeSimple = (v: boolean) => { setSimple(v); if (!vault.temporary && !isSample()) setPref('vitalis-simple', v ? '1' : '0'); go('home'); };
   const [doctorUntil, setDoctorUntil] = useState<number | null>(null);
   const ref = useRef(data), jump = useRef<string | null>(null), [at, setAt] = useState<string>('home');
 
@@ -115,9 +120,9 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   // The vaccine schedule is for children; switching to an adult goes back to their own page.
   const shown = screen === 'vaccines' && ageYears(person.dob) >= 18 ? 'home' : screen;
   const view = {
-    home: <Home />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
-    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />, privacy: <Privacy back={() => go('options')} />,
-  }[shown] ?? <Home />;
+    home: simple ? <Simple key={person.id} onAll={() => makeSimple(false)} /> : <Home onSimple={() => makeSimple(true)} />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
+    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} simple={simple} onSimple={makeSimple} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />, privacy: <Privacy back={() => go('options')} />,
+  }[shown] ?? null;
   const toSection = (s: string) => {
     if (shown === 'home' && screen === 'home') { const e = document.getElementById(`at-${s}`); if (s === 'home') scrollTo({ top: 0, behavior: 'smooth' }); else if (e) e.scrollIntoView({ behavior: 'smooth' }); else go(s); return; }
     if (s !== 'home') jump.current = `at-${s}`;
@@ -137,6 +142,6 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
     <Due />
     {failed && <p className="bar" role="alert">{t('saveFail')}</p>}
     <main className={`page ${shown}`}>{view}<p className="fine">{t('disclaimer')}</p></main>
-    <nav className="tabs">{TABS.map(s => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => toSection(s)}><Icon n={s} /><span>{t(s)}</span></button>)}</nav>
+    {!(simple && shown === 'home') && <nav className="tabs">{TABS.map(s => <button key={s} aria-current={tab === s ? 'page' : undefined} onClick={() => toSection(s)}><Icon n={s} /><span>{t(s)}</span></button>)}</nav>}
   </AppCtx>;
 }

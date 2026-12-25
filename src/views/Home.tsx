@@ -10,7 +10,7 @@ import { ageYears, today } from '../core/dates';
 
 const TALLY = ['urgent', 'improve', 'ok'] as const;
 
-export function Home() {
+export function Home({ onSimple }: { onSimple: () => void }) {
   const { data, person, go, update } = useApp(), { t, x, clock } = useT();
   const list = latest(data.reports, person), top = worst(list.map(r => r.tier)), day = today();
   const now = new Date().toTimeString().slice(0, 5);
@@ -33,6 +33,7 @@ export function Home() {
       {top && <div className="tally"><div aria-hidden="true">{TALLY.flatMap(k => rows(k).map(r => <i key={r.test} className={k} />))}</div>
         <div className="tiers">{TALLY.filter(k => rows(k).length).map(k => <button key={k} className={k} onClick={() => document.getElementById(k === 'urgent' ? 'at-home' : `tier-${k}`)?.scrollIntoView({ behavior: 'smooth' })}><b className="n">{rows(k).length}</b> {x(TIER[k])}</button>)}</div></div>}
     </section>
+    {ageYears(person.dob) >= 60 && <div className="easier"><p><b>{t('simple')}.</b> {t('simpleWhy')}</p><button onClick={onSimple}>{t('openIt')}</button></div>}
     <BackupNudge />
     <section id="at-meds">
       <Lead title={t('dosesToday')}><button className={doses.length ? 'go' : 'main'} onClick={() => go('add-med')}><Icon n="plus" />{t('addMed')}</button>{mine.length > 0 && link('meds', 'allMeds')}{link('lookup', 'lookup')}</Lead>
