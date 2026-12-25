@@ -158,7 +158,7 @@ export const TESTS: LabTest[] = [
     what: ['Helps bones take in calcium.', 'हड्डियों को कैल्शियम लेने में मदद करता है।', 'எலும்பு கால்சியத்தை ஏற்க உதவும்.'],
     lo: ['Get morning or midday sun for 15-20 minutes most days, and ask your doctor about a supplement.', 'ज़्यादातर दिन 15-20 मिनट धूप लें, और डॉक्टर से सप्लीमेंट के बारे में पूछें।', 'பெரும்பாலான நாட்களில் 15-20 நிமிடம் வெயில் படுங்கள்; கூடுதல் மருந்து பற்றி மருத்துவரிடம் கேளுங்கள்.'],
     hi: ['Too much usually comes from supplements. Stop and ask your doctor.', 'ज़्यादा मात्रा अक्सर सप्लीमेंट से होती है। रोकें और डॉक्टर से पूछें।', 'அதிக அளவு பெரும்பாலும் கூடுதல் மருந்தால் வரும். நிறுத்தி மருத்துவரிடம் கேளுங்கள்.'],
-    ok: [30, 100], crit: [null, 150], plausible: [1, 500], match: /vit(amin|\.)?\s*-?\s*d\s*3?\b|25\W{0,2}(oh|hydroxy)\w*(\W*vit(amin)?\W*d\s*[23]?)?/i, units: [[/ng\s*\/?\s*ml/i, 1], [/nmol/i, 1 / 2.496]] },
+    ok: [30, 100], crit: [null, 150], plausible: [1, 500], match: /vit(amin|\.)?\s*-?\s*d\s*3?\b([\s,;:([-]*(total\W*)?25\W{0,3}(oh|hydr)\w*\W?)?|25\W{0,3}(oh|hydroxy)\w*(\W*vit(amin)?\W*d\s*[23]?)?/i, units: [[/ng\s*\/?\s*ml/i, 1], [/nmol/i, 1 / 2.496]] },
   { id: 'b12', region: 'brain', unit: 'pg/mL', name: ['Vitamin B12', 'विटामिन B12', 'வைட்டமின் B12'],
     what: ['Keeps nerves and blood healthy.', 'नसों और खून को स्वस्थ रखता है।', 'நரம்பு, ரத்தத்தை ஆரோக்கியமாக வைக்கும்.'],
     lo: ['Common with vegetarian food and with metformin. Have milk, curd or eggs, and ask about a supplement.', 'शाकाहारी भोजन और मेटफॉर्मिन के साथ आम है। दूध, दही या अंडा लें, और सप्लीमेंट के बारे में पूछें।', 'சைவ உணவு, மெட்ஃபார்மினுடன் பொதுவானது. பால், தயிர், முட்டை சேருங்கள்; கூடுதல் மருந்து பற்றி கேளுங்கள்.'],

@@ -16,7 +16,7 @@ const num = (s: string) => parseFloat(s.replace(/,/g, ''));
 const round = (n: number) => parseFloat(n.toPrecision(5));
 
 // Lines that name a test but hold a different measurement.
-const NOT = /urine|urinary|ratio|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod/i;
+const NOT = /urine|urinary|ratio|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod|di-?hydroxy|1\s*,\s*25\b/i;
 
 function units(t: LabTest, tail: string): number | null {
   for (const [re, f] of t.units) if (re.test(tail)) return f;
