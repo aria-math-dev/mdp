@@ -91,6 +91,11 @@ export class Vault {
     const raw = await unseal(await passKey(pass, m.salt, m.iter), m.wrapped);
     return new Vault(raw, await aes(raw));
   }
+  /** The records stay as they are; only the lock on their key is replaced. Rejects when the present passphrase is wrong. */
+  static async changePass(now: string, next: string) {
+    const m = (await get<Meta>('meta'))!, raw = await unseal(await passKey(now, m.salt, m.iter), m.wrapped), salt = rnd(16);
+    await put({ meta: { ...m, salt, iter: ITER, wrapped: await seal(await passKey(next, salt, ITER), raw) } });
+  }
   async load(): Promise<Data> { if (this.memo) return this.memo.data; return dec(await unseal(this.key, (await get<Box>('data'))!)); }
   /** Writes happen strictly in order, so an older state can never land last. */
   save(data: Data) {

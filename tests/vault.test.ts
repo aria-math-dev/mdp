@@ -22,3 +22,12 @@ it('round-trips, rejects a wrong passphrase, and backs up encrypted', async () =
   expect((await r.load()).profiles[0].name).toBe('Second');
   expect([...(await r.getFile('f'))!.bytes]).toEqual([1, 2, 3]);
 }, 30000);
+
+it('a changed passphrase opens the same records, and the old one no longer does', async () => {
+  await Vault.create('old but fine words here', sampleData());
+  await expect(Vault.changePass('not the right one', 'kettle orbit velvet mango')).rejects.toBeTruthy();
+  await expect(Vault.unlock('old but fine words here')).resolves.toBeTruthy();
+  await Vault.changePass('old but fine words here', 'kettle orbit velvet mango');
+  await expect(Vault.unlock('old but fine words here')).rejects.toBeTruthy();
+  expect(await (await Vault.unlock('kettle orbit velvet mango')).load()).toEqual(sampleData());
+}, 30_000);

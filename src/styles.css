@@ -505,3 +505,5 @@ a:not(.button){color:inherit;text-underline-offset:3px}
 body:has(>#root>.due.locked){padding-bottom:140px}
 .heat{pointer-events:none;filter:blur(7px);opacity:.6}.heat.improve{fill:var(--improve)}.heat.urgent{fill:var(--urgent);filter:blur(10px);opacity:.95;animation:warm 1.1s ease-in-out infinite}@keyframes warm{0%,55%,100%{opacity:.7}20%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.heat.urgent{animation:none}}
+.grade{display:grid;gap:8px;margin-top:-6px}.grade>span{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.grade i{height:5px;border-radius:3px;background:light-dark(#d9c9c4,#4a4041)}.grade p{font-size:.95rem;color:var(--soft)}.grade b{color:var(--ink)}
+.grade.weak i:first-child{background:var(--urgent)}.grade.fair i:not(:last-child){background:var(--improve)}.grade.strong i{background:var(--ok)}

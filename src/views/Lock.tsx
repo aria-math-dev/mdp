@@ -11,6 +11,8 @@ import { keep } from '../core/remind';
 import { setBackup } from '../core/backup';
 import { today } from '../core/dates';
 import { Privacy } from './Privacy';
+import { NewPass } from './NewPass';
+import { grade } from '../core/strength';
 
 export const Languages = () => {
   const { lang, setLang } = useContext(LangCtx);
@@ -51,6 +53,7 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
     if (mode === 'restore') { if (file) void attempt(async () => { const v = await Vault.importBackup(await file.text(), pass); mark(pass === SAMPLE ? '1' : '0'); keep(null, false); setBackup({ saved: today() }); return v; }, 'restoreBad'); return; }
     if (exists) { void attempt(() => Vault.unlock(pass), 'wrong'); return; }
     if (pass.length < MIN_PASS) return setError('passShort');
+    if (grade(pass) === 'weak') return setError('passWeak');
     if (pass !== again) return setError('passDiffer');
     void attempt(async () => { const v = await Vault.create(pass); mark('0'); return v; }, 'saveFail');
   };
@@ -68,8 +71,8 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
         {(mode === 'restore' || !exists) && <p>{t(mode === 'restore' ? 'restoreHint' : 'createWhy')}</p>}
         {mode === 'restore' && <input type="file" accept=".vitalis,application/json" aria-label={t('restore')} onChange={e => setFile(e.target.files?.[0] ?? null)} />}
         {mode === 'main' && exists && bio && <button type="button" className="main" disabled={busy} onClick={() => attempt(() => Vault.unlockBiometric(), 'bioFail')}>{t('unlockBio')}</button>}
-        <Field label={t('pass')}><input id="pass" type="password" autoComplete={exists ? 'current-password' : 'new-password'} value={pass} onChange={e => setPass(e.target.value)} /></Field>
-        {mode === 'main' && !exists && <Field label={t('pass2')}><input id="pass2" type="password" autoComplete="new-password" value={again} onChange={e => setAgain(e.target.value)} /></Field>}
+        {mode === 'main' && !exists ? <NewPass id="pass" label={t('passNew')} pass={pass} again={again} setPass={v => { setPass(v); setError(null); }} setAgain={setAgain} />
+          : <Field label={t('pass')}><input id="pass" type="password" autoComplete="current-password" value={pass} onChange={e => setPass(e.target.value)} /></Field>}
         {error && <p className="error" role="alert">{t(error)}</p>}
         <button className="main" disabled={busy || !pass || (mode === 'restore' && !file)}>{t(mode === 'restore' ? 'restore' : exists ? 'unlock' : 'start')}</button>
         {mode === 'restore' ? <button type="button" className="plain" onClick={() => swap('main')}>{t('cancel')}</button>

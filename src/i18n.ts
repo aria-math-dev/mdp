@@ -181,6 +181,13 @@ export const UI = {
   twoTitle: ['This may be two medicines in one', 'इसमें दो दवाएँ हो सकती हैं', 'இதில் இரண்டு மருந்துகள் இருக்கலாம்'],
   twoWhy: ['We checked only this one:', 'हमने केवल यह जाँची:', 'நாங்கள் சரிபார்த்தது இது மட்டும்:'], twoDo: ['Read the strip and add the other one too.', 'पत्ता पढ़ें और दूसरी दवा भी जोड़ें।', 'அட்டையைப் படித்து மற்றதையும் சேர்க்கவும்.'],
   policy: ['Your privacy', 'आपकी गोपनीयता', 'உங்கள் தனியுரிமை'], policyWhy: ['What Vitalis keeps, where it keeps it, and who can see it.', 'विटालिस क्या रखता है, कहाँ रखता है और कौन देख सकता है।', 'விட்டாலிஸ் எதை, எங்கே வைக்கிறது, யார் பார்க்கலாம்.'],
+  // choosing a passphrase
+  passNew: ['Your new passphrase', 'आपका नया पासफ़्रेज़', 'உங்கள் புதிய கடவுச்சொற்றொடர்'], passNow: ['Your passphrase now', 'अभी का पासफ़्रेज़', 'இப்போதைய கடவுச்சொற்றொடர்'],
+  gradeWeak: ['Too easy to guess.', 'आसानी से पता चल सकता है।', 'எளிதில் ஊகிக்கலாம்.'], gradeFair: ['Good enough.', 'ठीक है।', 'போதுமானது.'], gradeStrong: ['Strong.', 'मज़बूत।', 'வலுவானது.'],
+  gradeHint: ['Use four or more words that do not belong together. Avoid names, birthdays and 1234.', 'चार या ज़्यादा ऐसे शब्द लिखें जिनका आपस में मेल न हो। नाम, जन्मदिन और 1234 न लिखें।', 'ஒன்றோடொன்று தொடர்பில்லாத நான்கு அல்லது அதிக சொற்களை எழுதுங்கள். பெயர், பிறந்த நாள், 1234 வேண்டாம்.'],
+  idea: ['Suggest one', 'एक सुझाएँ', 'ஒன்றைப் பரிந்துரை'], ideaWrite: ['Write it on paper now, then type it again below.', 'इसे अभी काग़ज़ पर लिख लें, फिर नीचे दोबारा लिखें।', 'இப்போதே காகிதத்தில் எழுதி, கீழே மீண்டும் எழுதுங்கள்.'], showPass: ['Show', 'दिखाएँ', 'காட்டு'],
+  passWeak: ['This one is too easy to guess. Add more words, or tap “Suggest one”.', 'यह आसानी से पता चल सकता है। और शब्द जोड़ें या “एक सुझाएँ” दबाएँ।', 'இதை எளிதில் ஊகிக்கலாம். மேலும் சொற்கள் சேர்க்கவும் அல்லது “ஒன்றைப் பரிந்துரை” தொடவும்.'],
+  passChange: ['Change your passphrase', 'पासफ़्रेज़ बदलें', 'கடவுச்சொற்றொடரை மாற்று'], passChanged: ['Changed. Older backups still open with the old passphrase, so save a new backup now.', 'बदल गया। पुराने बैकअप पुराने पासफ़्रेज़ से ही खुलेंगे, इसलिए अभी नया बैकअप सेव करें।', 'மாற்றப்பட்டது. பழைய காப்புப் பிரதிகள் பழைய கடவுச்சொற்றொடரால்தான் திறக்கும்; இப்போதே புதியதைச் சேமிக்கவும்.'],
 } satisfies Record<string, L>;
 export type Key = keyof typeof UI;
 

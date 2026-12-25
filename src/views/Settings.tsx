@@ -1,5 +1,5 @@
-import { useContext, useEffect, useState } from 'react';
-import { DEMO_PAGE, Head, Icon, LangCtx, TierGroups, useApp, useT } from '../ctx';
+import { useContext, useEffect, useState, type FormEvent } from 'react';
+import { DEMO_PAGE, Field, Head, Icon, LangCtx, TierGroups, useApp, useT } from '../ctx';
 import { ALLERGY, CONDITION } from '../i18n';
 import { Vault } from '../core/vault';
 import { latest } from '../core/labs';
@@ -8,7 +8,10 @@ import { ageYears } from '../core/dates';
 import { Languages } from './Lock';
 import { ReceivePerson, SendPerson } from './Share';
 import { Remind } from './Remind';
-import { useBackup } from './Backup';
+import { isSample, useBackup } from './Backup';
+import { NewPass } from './NewPass';
+import { grade } from '../core/strength';
+import type { Key } from '../i18n';
 
 export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) {
   const { person, go, lock, vault } = useApp(), { t, day } = useT(), copy = useBackup(), { big, setBig, light, setLight } = useContext(LangCtx);
@@ -25,9 +28,27 @@ export function Settings({ onDoctor }: { onDoctor: (minutes: number) => void }) 
     <section className="block"><h2>{t('doctor')}</h2><p>{t('doctorWhy')}</p><div className="row">{[5, 15, 30].map(m => <button key={m} onClick={() => onDoctor(m)}>{m} {t('minutes')}</button>)}</div></section>
     {!DEMO_PAGE && <><SendPerson key={person.id} /><ReceivePerson /></>}
     {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><p><b>{copy.state.saved ? `${t('lastBackup')}: ${day(copy.state.saved)}` : t('neverBackup')}</b></p><button onClick={copy.make}>{t('backup')}</button></section>}
+    {!DEMO_PAGE && !vault.temporary && !isSample() && <ChangePass onDone={copy.stale} />}
     {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
     <section className="block"><h2>{t('dueTitle')}</h2><Remind /></section>
     <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p><button className="plain" onClick={() => go('privacy')}>{t('policy')}</button>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
+}
+
+/** Someone who once chose an easy passphrase can replace it without losing anything. */
+function ChangePass({ onDone }: { onDone: () => void }) {
+  const { t } = useT(), [now, setNow] = useState(''), [pass, setPass] = useState(''), [again, setAgain] = useState('');
+  const [note, setNote] = useState<Key | null>(null), [busy, setBusy] = useState(false);
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    if (grade(pass) === 'weak') return setNote('passWeak');
+    if (pass !== again) return setNote('passDiffer');
+    setBusy(true); setNote(null);
+    try { await Vault.changePass(now, pass); setNow(''); setPass(''); setAgain(''); onDone(); setNote('passChanged'); } catch { setNote('wrong'); }
+    setBusy(false);
+  };
+  return <section className="block"><details><summary>{t('passChange')}</summary><form onSubmit={go}><Field label={t('passNow')}><input id="now" type="password" autoComplete="current-password" value={now} onChange={e => setNow(e.target.value)} /></Field>
+    <NewPass id="next" label={t('passNew')} pass={pass} again={again} setPass={v => { setPass(v); setNote(null); }} setAgain={setAgain} /><button className="main" disabled={busy || !now || !pass}>{t('save')}</button></form></details>
+    {note && <p className={note === 'passChanged' ? '' : 'error'} role="alert">{t(note)}</p>}</section>;
 }
 
 /** Read-only, one person, and the key is dropped when the time is up. */
