@@ -143,6 +143,10 @@ describe('the wording of a real lab', () => { // Dr Lal PathLabs' own published 
     expect(val('Vitamin D 25 ng/mL 30 - 100')).toEqual({ vitd: 25 }); expect(val('Vitamin D Total, 25 Hydroxy 22 ng/mL')).toEqual({ vitd: 22 });
     expect(val('Vitamin D 1,25 Dihydroxy 45 pg/mL')).toEqual({});
   });
+  it('a limit never stands in for a result that was not read', () => {
+    expect(val('Triglycerides mg/dL Normal < 150, GPO')).toEqual({}); expect(val('HbA1c Less than 7%')).toEqual({});
+    expect(val('Triglycerides 55 mg/dL Normal: < 150, GPO')).toEqual({ tg: 55 }); expect(val('SGOT (AST) 22 U/L <34')).toEqual({ ast: 22 }); expect(val('Bilirubin Total <0.2 mg/dL 0.3 - 1.2')).toEqual({ bili: 0.2 });
+  });
   it('risk tables below the lipids are not results', () => {
     expect(val('HDL Cholesterol 30.00 mg/dL >40.00\nLDL Cholesterol, Calculated 50.00 mg/dL <100.00\nVLDL Cholesterol,Calculated 20.00 mg/dL <30.00\nNon-HDL Cholesterol 70 mg/dL <130\n| | LDL CHOLESTEROL | NON HDL CHLOESTEROL|\n| Extreme | <50 | <80 | |')).toEqual({ hdl: 30, ldl: 50 });
   });

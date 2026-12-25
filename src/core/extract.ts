@@ -34,6 +34,9 @@ function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null
   const rest = range ? bare.slice(0, range.index) + ' '.repeat(range[0].length) + bare.slice(range.index + range[0].length) : bare;
   const first = new RegExp(NUM).exec(rest);
   if (!first) return null;
+  // "mg/dL Normal < 150" with nothing before it: the result itself was not read, and a limit must never stand in for it.
+  const lead = rest.slice(0, first.index);
+  if (/less\s*than|more\s*than|below|above|up\s*to\s*$/i.test(lead) || /[<>≤≥]=?\s*$/.test(lead) && /[a-z]{2}/i.test(lead)) return null;
   const v = num(first[0]);
   const after = first.index + first[0].length;
   let lo: number | undefined, hi: number | undefined;

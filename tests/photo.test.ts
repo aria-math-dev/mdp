@@ -44,6 +44,14 @@ describe('cleaning', () => {
     put(75); put(82);
     expect(clean(g).marks).toHaveLength(168);
   });
+  it('keeps a short number alone in a wide gap, and still drops dust', () => {
+    const g = page(700, 700), box = (x0: number, y0: number, w: number, h: number) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) g.px[y * 700 + x] = 40; };
+    const tilt = (x: number, row: number) => 60 + row * 45 + Math.round((x - 60) * .05); // the rows of this page lean
+    box(480, tilt(480, 3), 9, 14); box(494, tilt(494, 3), 9, 14); // two digits on a row
+    box(480, tilt(480, 6), 9, 14); box(493, tilt(493, 6) + 11, 3, 3); box(500, tilt(500, 6), 9, 14); // two digits with a point
+    box(480, tilt(480, 8) + 22, 9, 14); box(560, tilt(560, 1) + 5, 3, 3); // between two rows, and a speck: dust
+    expect(clean(g).marks).toHaveLength(168 + 2 + 3);
+  });
   it('survives a blank picture', () => expect(clean({ w: 300, h: 300, px: new Uint8ClampedArray(90000).fill(255) }).letters).toBe(0));
   it('turns full circle', () => { const g = page(700, 700); expect(rotate(rotate(g, 1), 3).px).toEqual(g.px); });
 });

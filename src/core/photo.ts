@@ -119,10 +119,11 @@ export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
   for (const b of all) { const [a, c] = dim(b), m = Math.max(a, c); const line = Math.min(a, c) < size * .35 && m > size * 1.6; b.keep = !line && Math.min(a, c) < size * 3 && m < size * 22 && b.n >= size * size * .008 && company(b) >= 3; }
   // A colon before a result reads as a 1, turning ": 142" into 1142, so colons are rubbed out.
   const dots = all.filter(b => { const [p, q] = dim(b); return b.keep && Math.max(p, q) < size * .45 && p < q * 2 && q < p * 2; }).sort((p, q) => p.x0 - q.x0);
+  const colon = new Set<Blob_>();
   dots.forEach((p, i) => {
     for (let j = i + 1; j < dots.length && dots[j].x0 - p.x0 < size * .2; j++) {
       const q = dots[j], gap = Math.max(q.y0 - p.y1, p.y0 - q.y1), [pa, pb] = dim(p), [qa, qb] = dim(q);
-      if (gap > size * .1 && gap < size * .8 && Math.max(pa, qa) < Math.min(pa, qa) * 1.8 + 1 && Math.max(pb, qb) < Math.min(pb, qb) * 1.8 + 1) p.keep = q.keep = false;
+      if (gap > size * .1 && gap < size * .8 && Math.max(pa, qa) < Math.min(pa, qa) * 1.8 + 1 && Math.max(pb, qb) < Math.min(pb, qb) * 1.8 + 1) { p.keep = q.keep = false; colon.add(p).add(q); }
     }
   });
   const kept = text.filter(b => b.keep);
@@ -146,6 +147,19 @@ export function clean(src: Gray, limit = .78, tall = 30): Cleaned {
   const c = pts.length > 60 && !sideways ? fit(turned, w, h) : [0, 0, 0, 0, 0];
   /** How far the row through (x, y) has drifted from its height at mid-page. */
   const drift = (x: number, y: number) => { const u = x / w - .5, v = y / h - .5; return w * (c[0] * u + c[1] * u * u / 2 + c[2] * u * v + c[3] * u * u * v / 2 + c[4] * u * u * u / 3); };
+
+  // A short result alone in a wide gap, such as 55 or 9.5, looks like dust by the rule above. Dust is rarely the size of a
+  // letter and level with a row of them, so once the rows are known, marks that are both come back, with their points.
+  const mid = (b: Blob_) => { const [x, y] = spin((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); return [x, y - drift(x, y)]; };
+  if (!sideways) {
+    const rows = new Map<number, number[]>(), band = Math.max(1, size);
+    for (const b of kept) { const y = mid(b)[1], k = Math.round(y / band); rows.set(k, [...rows.get(k) ?? [], y]); }
+    const level = (y: number) => { let n = 0; for (let k = -1; k < 2; k++) for (const q of rows.get(Math.round(y / band) + k) ?? []) if (Math.abs(q - y) < size * .3) n++; return n; };
+    const back = text.filter(b => { const [a, c] = dim(b); return !b.keep && a > size * .15 && a < size * 1.4 && c > size * .75 && c < size * 1.5 && level(mid(b)[1]) >= 5; });
+    for (const b of back) { b.keep = true; kept.push(b); }
+    for (const b of all) if (!b.keep && !colon.has(b)) { const [a, c] = dim(b); // a decimal point beside a digit that came back
+      if (Math.max(a, c) < size * .45 && b.n >= size * size * .008 && back.some(q => q.y1 - b.y1 < size * .35 && b.y1 - q.y1 < size * .35 && (Math.abs(b.x0 - q.x1) < size * .6 || Math.abs(q.x0 - b.x1) < size * .6))) b.keep = true; }
+  }
 
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (const b of kept) for (const [px, py] of [[b.x0, b.y0], [b.x1, b.y1]]) {
