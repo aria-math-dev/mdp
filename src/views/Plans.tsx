@@ -5,7 +5,7 @@ import type { Key } from '../i18n';
 const PLANS: { name: Key; price: Key; what: Key[]; state: Key; now?: true }[] = [
   { name: 'planFamily', price: 'priceFree', what: ['planA1', 'planA2', 'planA3', 'planA4', 'planA5'], state: 'planNow', now: true },
   { name: 'planPlus', price: 'price99', what: ['planB0', 'planB1', 'planB2', 'planB3'], state: 'planLater' },
-  { name: 'planClinic', price: 'price999', what: ['planC1', 'planC2'], state: 'planLater' },
+  { name: 'planLab', price: 'price499', what: ['planC1', 'planC2'], state: 'planLater' },
 ];
 export function PlanCards() {
   const { t } = useT();
