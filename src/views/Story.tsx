@@ -9,7 +9,7 @@ import { sampleData } from '../core/sample';
 /** The page's own order: how the paper folds in three, and which rows are on each part. */
 const PARTS = [['k', 'hba1c'], ['fbs', 'creat', 'egfr', 'hb'], ['na', 'tsh']];
 /** Numbers that leave the paper. The board is 40 by 40: [test, row's y on the paper, where its slip lands, where its organ is]. */
-const FLY = [['k', 12.2, [0, 9], [20.6, 19.2]], ['hb', 23.4, [30, 9.500], [27.2, 21]], ['hba1c', 14.4, [30, 26.500], [22.4, 26.800]], ['creat', 18.9, [0, 30], [18, 32.500]]] as const;
+const FLY = [['k', 12.2, [0, 9], [20.6, 19.2]], ['hb', 23.4, [30, 9.500], [27.2, 21]], ['hba1c', 14.4, [30, 26.500], [22.2, 25.200]], ['creat', 18.9, [0, 30], [18, 29.600]]] as const;
 const STEPS: [Key, Key][] = [['s1', 's1why'], ['check', 's2why'], ['bodyTitle', 'bodyShow'], ['s3', 's3why']];
 /** How far down the story each step begins, and where to stop for it. */
 const FROM = [0, .25, .5, .77], REST = [.2, .44, .73, .95];

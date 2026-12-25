@@ -30,6 +30,7 @@ export function Settings({ onDoctor, simple, onSimple }: { onDoctor: (minutes: n
     {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('backup')}</h2><p>{t('backupWhy')}</p><p><b>{copy.state.saved ? `${t('lastBackup')}: ${day(copy.state.saved)}` : t('neverBackup')}</b></p><button onClick={copy.make}>{t('backup')}</button></section>}
     {!DEMO_PAGE && !vault.temporary && !isSample() && <ChangePass onDone={copy.stale} />}
     {!DEMO_PAGE && !vault.temporary && <section className="block"><h2>{t('bioOn')}</h2>{can ? <button onClick={turn}>{t(bio ? 'off' : 'on')}</button> : <p>{t('bioNo')}</p>}{fail && <p className="error" role="alert">{t('bioNo')}</p>}</section>}
+    <section className="block"><h2>{t('plans')}: {t('planFamily')}</h2><p>{t('plansWhy')}</p><button onClick={() => go('plans')}>{t('planSee')}</button></section>
     <section className="block"><h2>{t('dueTitle')}</h2><Remind /></section>
     <section className="block"><h2><Icon n="lock" /> {t('tagline')}</h2><p>{t('privacy')}</p><button className="plain" onClick={() => go('privacy')}>{t('policy')}</button>{DEMO_PAGE && <p>{t('previewNote')}</p>}<button className="main" onClick={lock}>{t('lock')}</button></section></>;
 }

@@ -7,6 +7,7 @@ import { ILLNESS } from '../core/works';
 import { sampleData } from '../core/sample';
 import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
+import { PlanCards } from './Plans';
 import { Story } from './Story';
 import { Signal } from './Signal';
 import { install, isInstalled } from '../core/install';
@@ -84,7 +85,7 @@ function Count({ to }: { to: number }) {
 }
 
 const PILLS = [['lock', 'factPrivate'], ['check', 'factOffline'], ['globe', 'factLang']] as const;
-const NAV = [['w-how', 'navHow'], ['w-does', 'navDoes'], ['w-try', 'navTry'], ['w-family', 'navFamily']] as const;
+const NAV = [['w-how', 'navHow'], ['w-does', 'navDoes'], ['w-try', 'navTry'], ['w-family', 'navFamily'], ['w-plans', 'plans']] as const;
 const DOES = [['reports', 'doRead', 'doReadWhy'], ['urgent', 'doNext', 'doNextWhy'], ['meds', 'doMeds', 'doMedsWhy'], ['body', 'doBody', 'bodyShow'], ['plus', 'vaccines', 'moreVax'], ['sos', 'sos', 'moreSos']] as const;
 const TRIES = [['read', 'reports', 'readTitle', 'readWhy'], ['number', 'gear', 'tryTitle', 'tryWhy'], ['meds', 'meds', 'medTitle', 'medShow']] as const;
 const CARES = [['home', 'careFour'], ['lock', 'careSend'], ['reports', 'careDoctor'], ['check', 'careRemind'], ['globe', 'morePrivateWhy']] as const;
@@ -99,7 +100,7 @@ export function Welcome({ languages, onDemo, onOwn, busy, children }: { language
   const part = (title: Key, why: Key) => <div className="intro"><h2>{t(title)}</h2><p>{t(why)}</p></div>;
   return <main className="welcome">
     <header className="site"><div className="wide"><span className="brand"><Mark />Vitalis</span>
-      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}</nav>
+      <nav aria-label="Vitalis">{NAV.map(([id, k]) => <button key={id} className={`plain ${id === 'w-plans' ? 'last' : ''}`} onClick={() => go(id)}>{t(k)}</button>)}</nav>
       <div className="right">{languages}<button className="mine" onClick={start}>{mine}</button></div></div></header>
     <div className="open">
       <Signal lines={lines} hot={hot} onPoint={setHot} />
@@ -118,6 +119,7 @@ export function Welcome({ languages, onDemo, onOwn, busy, children }: { language
       <div className="split trial" key={tab}>{part(trial[2], trial[3])}{tab === 'read' ? <Paper {...paper} hot={hot} onPoint={setHot} /> : tab === 'number' ? <TryNumber /> : <div className="ask"><TryMedicine /></div>}</div></section>
     <section id="w-family" className="wide"><div className="kin"><div><h2>{t('careTitle')}</h2><p>{t('careWhy')}</p><button className="meet" disabled={busy} onClick={onDemo}>{t('meet')}</button></div>
       <ul>{CARES.map(([n, k]) => <li key={k}><i className="chip"><Icon n={n} /></i>{t(k)}</li>)}</ul></div></section>
+    <section id="w-plans" className="wide"><h2>{t('plans')}</h2><p>{t('plansWhy')}</p><PlanCards /></section>
     <section className="enter" ref={gate}>{children}</section>
     <footer className="end"><div className="wide"><div><span className="brand"><Mark />Vitalis</span><p>{t('tagline')}</p></div>
       <nav aria-label={t('moreTitle')}>{NAV.map(([id, k]) => <button key={id} className="plain" onClick={() => go(id)}>{t(k)}</button>)}<button className="plain" onClick={() => { location.hash = 'privacy'; }}>{t('policy')}</button></nav><p className="fine">{t('disclaimer')}</p></div></footer>

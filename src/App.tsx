@@ -16,6 +16,7 @@ import { Person } from './views/Person';
 import { ReceivePerson } from './views/Share';
 import { Privacy } from './views/Privacy';
 import { Simple } from './views/Simple';
+import { Plans } from './views/Plans';
 import { Bell, Due } from './views/Remind';
 import { forgetDemo, isOn, keep, slotsOf } from './core/remind';
 import { noteChange } from './core/backup';
@@ -55,7 +56,7 @@ export function Root() {
 
 /** The main page is one long scroll; each tab is a shortcut to its section there, in page order. */
 const TABS = ['home', 'meds', 'reports', 'body', 'sos'] as const;
-const SCREENS = ['home', 'reports', 'body', 'meds', 'sos', 'add-report', 'add-med', 'lookup', 'vaccines', 'options', 'edit-person', 'new-person', 'privacy'];
+const SCREENS = ['home', 'reports', 'body', 'meds', 'sos', 'add-report', 'add-med', 'lookup', 'vaccines', 'options', 'edit-person', 'new-person', 'privacy', 'plans'];
 
 function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock: () => void }) {
   const { t } = useT();
@@ -121,7 +122,7 @@ function Main({ vault, initial, onLock }: { vault: Vault; initial: Data; onLock:
   const shown = screen === 'vaccines' && ageYears(person.dob) >= 18 ? 'home' : screen;
   const view = {
     home: simple ? <Simple key={person.id} onAll={() => makeSimple(false)} /> : <Home onSimple={() => makeSimple(true)} />, reports: <Reports key={person.id} />, body: <Body key={person.id} />, meds: <Meds />, sos: <Emergency />, 'add-report': <AddReport key={person.id} />, 'add-med': <AddMed key={person.id} />,
-    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} simple={simple} onSimple={makeSimple} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />, privacy: <Privacy back={() => go('options')} />,
+    lookup: <Lookup />, vaccines: <Vaccines />, options: <Settings onDoctor={m => setDoctorUntil(Date.now() + m * 60_000)} simple={simple} onSimple={makeSimple} />, 'edit-person': <Person key={person.id} edit={person} />, 'new-person': <Person />, privacy: <Privacy back={() => go('options')} />, plans: <Plans back={() => go('options')} />,
   }[shown] ?? null;
   const toSection = (s: string) => {
     if (shown === 'home' && screen === 'home') { const e = document.getElementById(`at-${s}`); if (s === 'home') scrollTo({ top: 0, behavior: 'smooth' }); else if (e) e.scrollIntoView({ behavior: 'smooth' }); else go(s); return; }
