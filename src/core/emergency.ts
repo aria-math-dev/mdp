@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { ageYears, today } from './dates';
+import { maybeTwo } from './brands';
 import { DRUG, isActive } from './meds';
 import type { Allergy, Condition, Med, Profile } from './types';
 
@@ -9,6 +10,9 @@ const C: Record<Condition, string> = {
   diabetes: 'Diabetes', hypertension: 'High blood pressure', heart: 'Heart disease', heartFailure: 'Heart failure', stroke: 'Past stroke',
   kidney: 'Kidney disease', liver: 'Liver disease', ulcer: 'Stomach ulcer', asthma: 'Asthma/COPD', pregnant: 'Pregnant',
 };
+/** The name as typed, always: the generic is our guess, added only when the typed name holds nothing more. */
+const title = (m: Med) => { const d = m.drug ? DRUG[m.drug] : undefined;
+  return !d || maybeTwo(m.name, d.names) || m.name.toLowerCase().includes(d.name[0].toLowerCase()) ? m.name : `${m.name} (${d.name[0]})`; };
 export interface Card { blood: string; allergies: string; conditions: string; meds: string; contact: string }
 const NONE = 'None recorded';
 export function card(p: Profile, meds: Med[]): Card {
@@ -17,7 +21,7 @@ export function card(p: Profile, meds: Med[]): Card {
     blood: p.blood || 'Unknown',
     allergies: join([...p.allergies.map(a => A[a]), p.allergyNote]),
     conditions: join([...p.conditions.map(c => C[c]), p.conditionNote]),
-    meds: join(meds.filter(m => m.profileId === p.id && isActive(m)).map(m => `${m.drug ? DRUG[m.drug].name[0] : m.name} ${m.dose}`)),
+    meds: join(meds.filter(m => m.profileId === p.id && isActive(m)).map(m => `${title(m)} ${m.dose}`)),
     contact: [p.contactName, p.contactPhone].filter(Boolean).join(' ') || NONE,
   };
 }

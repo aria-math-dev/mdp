@@ -150,9 +150,14 @@ export const DRUGS: Drug[] = [...FIRST, ...MORE.map(d => ({ ...d, use: [0, 1, 2]
   .map(d => ({ ...d, names: [...d.names, ...BRANDS[d.id] ?? []] }));
 export const DRUG = Object.fromEntries(DRUGS.map(d => [d.id, d])) as Record<string, Drug>;
 
+const NAMED = DRUGS.map(d => ({ d, re: new RegExp(`\\b(?:${d.names.map(n => n.replace(/[-\s]/g, '[-\\s]?')).join('|')})(?![a-z])`, 'i') }));
+/** Every medicine named anywhere in a text. */
+export const findDrugs = (text: string) => NAMED.filter(({ d, re }) => re.test(text) || d.name.slice(1).some(n => text.includes(n))).map(({ d }) => d.id);
+
+/** The medicine a typed name starts with, as a whole word: "Dolonex" is not Dolo. */
 export function findDrug(q: string): Drug | undefined {
   const s = q.trim().toLowerCase();
-  return s ? DRUGS.find(d => d.names.some(n => s.startsWith(n)) || d.name.some(n => n.toLowerCase() === s)) : undefined;
+  return s ? DRUGS.find(d => d.names.some(n => s.startsWith(n) && !/^\p{L}/u.test(s.slice(n.length))) || d.name.some(n => n.toLowerCase() === s)) : undefined;
 }
 
 const WHY = {
@@ -227,11 +232,20 @@ const ALLERGY: Record<Allergy, (d: Drug) => boolean> = {
   sulfa: d => d.cls.includes('sulfa'),
 };
 
+/** What a typed allergy note names: medicines on the list, and the groups that can be ticked. */
+function noted(note: string) {
+  const drugs = findDrugs(note), named = { penicillin: /penicillin/i, nsaid: /nsaid/i, macrolide: /macrolide/i, sulfa: /\bsul(f|ph)a\b/i };
+  return { drugs, groups: (Object.keys(ALLERGY) as Allergy[]).filter(a => named[a].test(note) || drugs.some(id => ALLERGY[a](DRUG[id]))) };
+}
+/** The parts of the note that name nothing this app knows, so no medicine was checked against them. */
+export const noteLeft = (note: string) => note.split(/[,;&/\n]|\band\b/i).map(s => s.trim()).filter(s => { const n = noted(s); return s && !n.drugs.length && !n.groups.length; }).join(', ');
+
 /** Everything worth knowing before this person takes this medicine, worst first. */
 export function checkDrug(d: Drug, p: Profile, others: Med[], labs: Reading[]): Alert[] {
   const out: Alert[] = [], age = ageYears(p.dob);
-  for (const a of p.allergies) if (ALLERGY[a](d)) out.push({ level: 'stop', kind: 'allergy', why: WHY.allergy });
-  if (p.allergies.includes('penicillin') && d.cls.includes('cephalosporin')) out.push({ level: 'care', kind: 'allergy', why: WHY.cousin });
+  const note = noted(p.allergyNote), allergies = [...new Set([...p.allergies, ...note.groups])];
+  if (note.drugs.includes(d.id) || allergies.some(a => ALLERGY[a](d))) out.push({ level: 'stop', kind: 'allergy', why: WHY.allergy });
+  if (allergies.includes('penicillin') && d.cls.includes('cephalosporin')) out.push({ level: 'care', kind: 'allergy', why: WHY.cousin });
   if (d.minAge && age < d.minAge) out.push({ level: 'stop', kind: 'age', why: d.ageWhy! });
   if (d.elder && age >= 65) out.push({ level: d.elder.level, kind: 'age', why: d.elder.why });
   for (const c of p.conditions) { const level = d.avoid?.[c]; if (level) out.push({ level, kind: 'condition', why: WHY.condition, condition: c }); }

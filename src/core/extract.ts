@@ -2,7 +2,7 @@
  * Turns report text into numbers. It only proposes: the review screen always asks the
  * person to compare every row with the paper before anything is saved.
  */
-import { DRUGS } from './meds';
+import { findDrugs } from './meds';
 import { TEST, TESTS, type LabTest } from './labs';
 import { isDate, today } from './dates';
 import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from './photo';
@@ -15,8 +15,8 @@ const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
 const num = (s: string) => parseFloat(s.replace(/,/g, ''));
 const round = (n: number) => parseFloat(n.toPrecision(5));
 
-// Lines that name a test but hold a different measurement.
-const NOT = /urine|urinary|ratio|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod|di-?hydroxy|1\s*,\s*25\b/i;
+// Lines that name a test but hold a different measurement. "Filtration", "saturation" and "generation" are not ratios.
+const NOT = /urine|urinary|ratio(?!n)|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod|di-?hydroxy|1\s*,\s*25\b/i;
 
 function units(t: LabTest, tail: string): number | null {
   for (const [re, f] of t.units) if (re.test(tail)) return f;
@@ -26,8 +26,8 @@ function units(t: LabTest, tail: string): number | null {
 /** Reads "value unit range" from the text after the test name. */
 function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null {
   const s = tail.replace(/^\s*[([][^)\]]*[)\]]/, ' ');
-  // Powers of ten belong to the unit, not to the numbers.
-  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|1\.73/gi, m => ' '.repeat(m.length));
+  // Powers of ten belong to the unit, and "3rd generation" to the name, not to the numbers.
+  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|1\.73|\b\d(?:st|nd|rd|th)\s*gen\w*/gi, m => ' '.repeat(m.length));
   const range = new RegExp(`(${NUM})\\s*(?:-|–|—|to)\\s*(${NUM})`, 'i').exec(bare);
   const upto = range ? null : new RegExp(`(?:<=?|≤|up\\s*to|less\\s*than|upto|below)\\s*(${NUM})`, 'gi');
   const from = range ? null : new RegExp(`(?:>=?|≥|more\\s*than|above)\\s*(${NUM})`, 'gi');
@@ -108,9 +108,6 @@ export function extractDate(text: string): string | null {
   }
   return found.sort((a, b) => b.score - a.score)[0]?.d ?? null;
 }
-
-export const findDrugs = (text: string) =>
-  DRUGS.filter(d => d.names.some(n => new RegExp(`\\b${n.replace(/[-\s]/g, '[-\\s]?')}`, 'i').test(text))).map(d => d.id);
 
 export function extract(text: string): Extracted {
   const results = extractResults(text), drugs = findDrugs(text);
