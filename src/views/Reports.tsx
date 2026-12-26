@@ -45,6 +45,7 @@ interface Row { key: string; test: string; value: string; lo: string; hi: string
 const n = (s: string) => s.trim() === '' ? undefined : Number(s);
 
 export function AddReport() {
+  const [lost, setLost] = useState(false); // the file did not fit on the device
   const { data, person, go, update, vault } = useApp(), { t, x } = useT();
   const [step, setStep] = useState<'pick' | 'reading' | 'recognising' | 'check'>('pick');
   const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState<'readFail' | 'tooBig' | null>(null);
@@ -54,7 +55,7 @@ export function AddReport() {
   const review = (e: Extracted) => {
     setPoor(hardPage(e.results));
     setRows(e.results.map(r => ({ key: r.test, test: r.test, value: String(r.value), lo: r.refLo?.toString() ?? '', hi: r.refHi?.toString() ?? '', unsure: r.unsure, line: r.line, pic: r.pic })));
-    setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
+    setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setLost(false); setStep('check');
   };
   const load = async (f: File) => {
     if (bigReport(f)) return setError('tooBig');
@@ -75,11 +76,13 @@ export function AddReport() {
   const look = (r: Row) => hard && !!r.line || r.unsure || jump(r) != null || !!r.pic && outside(r);
   const ok = isDate(date) && date <= today() && !rows.some(r => bad(r) || badRange(r) || look(r) && !r.seen) && (rows.length ? sure : !!file || !!text.trim());
 
-  const store = async () => {
+  const store = async (keep = file) => {
+    setLost(false);
     const report: Report = { id: uid(), profileId: person.id, date, kind, title: title.trim() || x(KIND[kind]), results: rows.map(r => ({ test: r.test, value: n(r.value)!, refLo: n(r.lo), refHi: n(r.hi) })) };
-    if (file) {
-      report.fileId = uid(); report.fileName = file.name; report.fileType = file.type;
-      try { await vault.putFile(report.fileId, { bytes: new Uint8Array(await file.arrayBuffer()), type: file.type }); } catch { delete report.fileId; }
+    if (keep) {
+      report.fileId = uid(); report.fileName = keep.name; report.fileType = keep.type;
+      // Someone may throw the paper away, so a file that was not kept is said before anything is saved.
+      try { await vault.putFile(report.fileId, { bytes: new Uint8Array(await keep.arrayBuffer()), type: keep.type }); } catch { return setLost(true); }
     }
     update(d => ({ ...d, reports: [...d.reports, report] })); go(kind === 'prescription' ? 'add-med' : 'reports');
   };
@@ -110,5 +113,6 @@ export function AddReport() {
     <Field label={t('addTest')}><select value="" onChange={e => { const id = e.target.value; if (id) { setRows(rs => [...rs, { key: id, test: id, value: '', lo: '', hi: '', unsure: false, line: '' }]); setSure(false); } }}><option value="" />{TESTS.filter(k => !rows.some(r => r.test === k.id)).map(k => <option key={k.id} value={k.id}>{x(k.name)} ({k.unit})</option>)}</select></Field>
     {drugs.length > 0 && <div className="notice"><b>{t('foundMeds')}</b><p>{drugs.map(d => x(DRUG[d].name)).join(', ')}. {t('foundMedsWhy')}</p></div>}
     {rows.length > 0 && <label className="tick"><input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} />{t('confirm')}</label>}
-    <button className="main" disabled={!ok} onClick={store}>{t('save')}</button></>;
+    {lost && <div className="notice" role="alert"><p className="error">{t('fileLost')}</p>{rows.length > 0 && <button disabled={!ok} onClick={() => store(null)}>{t('noFile')}</button>}</div>}
+    <button className="main" disabled={!ok} onClick={() => store()}>{t('save')}</button></>;
 }
