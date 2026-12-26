@@ -18,6 +18,10 @@ const round = (n: number) => parseFloat(n.toPrecision(5));
 // Lines that name a test but hold a different measurement. "Filtration", "saturation" and "generation" are not ratios.
 const NOT = /urine|urinary|ratio(?!n)|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod|di-?hydroxy|1\s*,\s*25\b/i;
 
+// Numbers that are not the result: "3rd generation", "2 hrs", "08:30", "12/05/2024", "12 May 2024". Never a bare "h", which labs print beside a high result.
+const ASIDE = /\b\d(?:st|nd|rd|th)\s*gen\w*|\b(?:\d{1,2}\s*-\s*)?\d{1,2}(?:\.\d+)?\s*-?\s*(?:hrs?|hours?)\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}([/.-])\d{1,2}\1(?:\d{4}|\d{2})\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}[\s-]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,-]*\d{4}\b/gi;
+const blank = (m: string) => ' '.repeat(m.length);
+
 function units(t: LabTest, tail: string): number | null {
   for (const [re, f] of t.units) if (re.test(tail)) return f;
   return null;
@@ -26,8 +30,8 @@ function units(t: LabTest, tail: string): number | null {
 /** Reads "value unit range" from the text after the test name. */
 function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null {
   const s = tail.replace(/^\s*[([][^)\]]*[)\]]/, ' ');
-  // Powers of ten belong to the unit, and "3rd generation" to the name, not to the numbers.
-  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|1\.73|\b\d(?:st|nd|rd|th)\s*gen\w*/gi, m => ' '.repeat(m.length));
+  // Powers of ten belong to the unit, not to the numbers.
+  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|1\.73/gi, blank).replace(ASIDE, blank);
   const range = new RegExp(`(${NUM})\\s*(?:-|–|—|to)\\s*(${NUM})`, 'i').exec(bare);
   const upto = range ? null : new RegExp(`(?:<=?|≤|up\\s*to|less\\s*than|upto|below)\\s*(${NUM})`, 'gi');
   const from = range ? null : new RegExp(`(?:>=?|≥|more\\s*than|above)\\s*(${NUM})`, 'gi');
@@ -80,9 +84,9 @@ export function extractResults(text: string): Found[] {
       const m = t.match.exec(line);
       if (!m) continue;
       let tail = line.slice(m.index + m[0].length);
-      if (!/\d/.test(tail.replace(/^\s*\([^)]*\)/, '')) && /^[<>]?\s*[\d.]/.test(lines[i + 1] ?? '')) tail += ' ' + lines[i + 1];
+      if (!/\d/.test(tail.replace(/^\s*\([^)]*\)/, '').replace(ASIDE, '')) && /^[<>]?\s*[\d.]/.test(lines[i + 1] ?? '')) tail += ' ' + lines[i + 1];
       const r = out.has(t.id) ? null : readTail(t, tail);
-      if (r) out.set(t.id, { test: t.id, line, ...r, unsure: r.unsure || new RegExp(`^\\D*\\d[^\\s${DOUBT}]*${DOUBT}`).test(marked[i].slice(m.index + m[0].length)) });
+      if (r) out.set(t.id, { test: t.id, line, ...r, unsure: r.unsure || new RegExp(`^\\D*\\d[^\\s${DOUBT}]*${DOUBT}`).test(marked[i].slice(m.index + m[0].length).replace(ASIDE, '')) });
       break; // TESTS is ordered so the most specific name wins
     }
   });
