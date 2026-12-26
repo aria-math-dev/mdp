@@ -64,7 +64,7 @@ export const rangeText = ([lo, hi]: Range) => lo != null && hi != null ? `${fmt(
 /** The healthy part of the scale, and a pin where this result sits. */
 function RangeBar({ r }: { r: Reading }) {
   const { t } = useT(), { person } = useApp();
-  const range = healthyRange(r, person, r.date), p = place(r.value, range);
+  const range = healthyRange(r, person, r.date), p = r.tier && place(r.value, range); // no verdict, no "healthy" band
   if (!p) return null;
   return <div className="range"><div className="scale" aria-hidden="true"><i className="zone" style={{ left: `${p.from}%`, width: `${p.to - p.from}%` }} /><i className="pin" style={{ left: `${p.at}%` }} /></div>
     <small>{t('healthy')} {rangeText(range)} {TEST[r.test].unit}</small></div>;

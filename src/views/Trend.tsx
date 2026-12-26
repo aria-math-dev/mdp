@@ -13,7 +13,7 @@ export function Trend({ test, list, person }: { test: LabTest; list: Reading[]; 
   const box = useRef<HTMLDivElement>(null), [w, setW] = useState(300), [sel, setSel] = useState(list.length - 1);
   useEffect(() => { const ro = new ResizeObserver(e => setW(e[0].contentRect.width)); ro.observe(box.current!); return () => ro.disconnect(); }, []);
   const cur = list[Math.min(sel, list.length - 1)], last = list[list.length - 1];
-  const [lo, hi] = healthyRange(last, person, last.date);
+  const [lo, hi] = last.tier ? healthyRange(last, person, last.date) : [null, null];
   const vs = [...list.map(r => r.value), ...(lo != null ? [lo] : []), ...(hi != null ? [hi] : [])];
   const min = Math.min(...vs), max = Math.max(...vs), pad = (max - min || max || 1) * 0.12;
   const y = (v: number) => TOP + (H - TOP - BOTTOM) * (1 - (v - min + pad) / (max - min + 2 * pad));
