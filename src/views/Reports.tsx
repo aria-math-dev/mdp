@@ -1,4 +1,4 @@
-import { bigReport, LIMIT } from '../core/limits';
+import { bigReport, hardPage, LIMIT } from '../core/limits';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { DEMO_PAGE, Field, fmt, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
@@ -49,9 +49,10 @@ export function AddReport() {
   const [step, setStep] = useState<'pick' | 'reading' | 'recognising' | 'check'>('pick');
   const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState<'readFail' | 'tooBig' | null>(null);
   const [rows, setRows] = useState<Row[]>([]), [kind, setKind] = useState<DocKind>('lab'), [title, setTitle] = useState(''), [date, setDate] = useState(today()), [dateUnsure, setDateUnsure] = useState(false);
-  const [drugs, setDrugs] = useState<string[]>([]), [sure, setSure] = useState(false);
+  const [drugs, setDrugs] = useState<string[]>([]), [sure, setSure] = useState(false), [poor, setPoor] = useState(false);
 
   const review = (e: Extracted) => {
+    setPoor(hardPage(e.results));
     setRows(e.results.map(r => ({ key: r.test, test: r.test, value: String(r.value), lo: r.refLo?.toString() ?? '', hi: r.refHi?.toString() ?? '', unsure: r.unsure, line: r.line, pic: r.pic })));
     setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
   };
@@ -69,8 +70,9 @@ export function AddReport() {
   const jump = (r: Row) => { const v = n(r.value), b = before.get(r.test); return v && b && Math.max(v / b, b / v) >= 1.7 ? b : null; };
   // Outside the range printed on the paper, or ours if none is printed. It may be true, and then it matters most; from a photo it may be a misread.
   const outside = (r: Row) => { const v = n(r.value); if (v == null || Number.isNaN(v) || bad(r)) return false; const [lo, hi] = r.lo || r.hi ? [n(r.lo), n(r.hi)] : healthyRange({ test: r.test, value: v }, person, isDate(date) ? date : today()); return (lo != null && v < lo) || (hi != null && v > hi); };
-  const look = (r: Row) => r.unsure || jump(r) != null || !!r.pic && outside(r);
-  const hard = !!file && rows.length > 0 && rows.filter(r => r.unsure).length * 2 >= rows.length;
+  // Decided once, when the page is read, so removing the doubtful numbers does not let the rest through. On such a page even the ones that look sure need a person's eye.
+  const hard = !!file && poor;
+  const look = (r: Row) => hard && !!r.line || r.unsure || jump(r) != null || !!r.pic && outside(r);
   const ok = isDate(date) && date <= today() && !rows.some(r => bad(r) || badRange(r) || look(r) && !r.seen) && (rows.length ? sure : !!file || !!text.trim());
 
   const store = async () => {
