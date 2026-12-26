@@ -1,5 +1,5 @@
 import { bigReport, LIMIT } from '../core/limits';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ChangeEvent } from 'react';
 import { DEMO_PAGE, Field, fmt, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
 import { healthyRange, judge, latest, readings, TEST, TESTS } from '../core/labs';
@@ -60,6 +60,7 @@ export function AddReport() {
     setError(null); setFile(f); setStep('reading');
     try { review(await readFile(f, setStep)); } catch (e) { console.error(e); setError('readFail'); setStep('pick'); }
   };
+  const take = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) void load(f); e.target.value = ''; };
   const edit = (key: string, p: Partial<Row>) => { setRows(rs => rs.map(r => r.key === key ? { ...r, ...p } : r)); setSure(false); };
   const bad = (r: Row) => { const v = n(r.value), [lo, hi] = TEST[r.test].plausible; return v == null || Number.isNaN(v) || v < lo || v > hi; };
   const badRange = (r: Row) => { const a = n(r.lo), b = n(r.hi); return Number.isNaN(a) || Number.isNaN(b) || (a != null && b != null && a >= b); };
@@ -84,7 +85,8 @@ export function AddReport() {
   if (step === 'reading' || step === 'recognising') return <div className="wait" role="status"><div className="pulse" /><p>{t(step)}</p></div>;
   if (step === 'pick') return <><Head title={t('addReport')} sub={person.name} back={() => go('reports')} />
     {error && <p className="error" role="alert">{t(error)}</p>}
-    <label className="drop"><input type="file" accept={DEMO_PAGE ? '.pdf,.txt' : 'image/*,.pdf,.txt'} onChange={e => { const f = e.target.files?.[0]; if (f) void load(f); e.target.value = ''; }} /><Icon n="reports" /><b>{DEMO_PAGE ? 'PDF' : t('choose')}</b><small>{t('chooseWhy')}</small></label>
+    {!DEMO_PAGE && <label className="snap"><input type="file" accept="image/*" capture="environment" onChange={take} /><Icon n="camera" /><b>{t('snap')}</b><small>{t('snapWhy')}</small></label>}
+    <label className="drop"><input type="file" accept={DEMO_PAGE ? '.pdf,.txt' : 'image/*,.pdf,.txt'} onChange={take} /><Icon n="reports" /><b>{DEMO_PAGE ? 'PDF' : t('choose')}</b><small>{t('chooseWhy')}</small></label>
     <Field label={t('orPaste')}><textarea id="report-text" rows={6} maxLength={LIMIT.paste} value={text} onChange={e => setText(e.target.value)} /></Field>
     <div className="row"><button className="main" disabled={!text.trim()} onClick={() => { setFile(null); review(extract(text)); }}>{t('read')}</button><button onClick={() => setText(sampleReport())}>{t('sample')}</button>
       <button className="plain" onClick={() => { setFile(null); review({ kind: 'lab', date: null, results: [], drugs: [] }); }}>{t('byHand')}</button></div></>;
