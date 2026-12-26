@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, DEMO_PAGE, Icon, LangCtx, Mark, useT, type App } from './ctx';
-import { initStore, Vault } from './core/vault';
+import { initStore, release, Vault } from './core/vault';
 import { isInstalled } from './core/install';
 import { LANGS, MAX_PROFILES, type Data, type Lang } from './core/types';
 import { ageYears, today } from './core/dates';
@@ -49,7 +49,7 @@ export function Root() {
   return <LangCtx value={ctx}>
     <Bell open={!!open} />
     {!store ? null : open
-      ? <Main vault={open.vault} initial={open.data} onLock={() => { setDoor(!open.vault.temporary); forgetDemo(); setOpen(null); void refresh(); }} />
+      ? <Main vault={open.vault} initial={open.data} onLock={() => { setDoor(!open.vault.temporary); forgetDemo(); release(); setOpen(null); void refresh(); }} />
       : <Lock door={door} setDoor={setDoor} exists={store.exists} keeps={store.keeps} onOpen={async v => setOpen({ vault: v, data: await v.load() })} onChange={refresh} />}
   </LangCtx>;
 }

@@ -1,7 +1,7 @@
 import { LIMIT } from '../core/limits';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Field, LangCtx, Mark, useT } from '../ctx';
-import { MIN_PASS, Vault } from '../core/vault';
+import { claim, MIN_PASS, release, Vault } from '../core/vault';
 import { sampleData } from '../core/sample';
 import { heroLines, Welcome } from './Welcome';
 import { Signal } from './Signal';
@@ -46,9 +46,14 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
   const [policy, setPolicy] = useState(location.hash === '#privacy');
   useEffect(() => { const f = () => { setPolicy(location.hash === '#privacy'); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
 
-  const attempt = async (f: () => Promise<Vault>, fail: Key) => {
+  const attempt = async (f: () => Promise<Vault>, fail: Key, saved = true) => {
     setBusy(true); setError(null);
-    try { await onOpen(await f()); } catch { setError(fail); setBusy(false); }
+    if (saved && !await claim()) { setError('otherTab'); setBusy(false); return; }
+    try {
+      // Another tab may have made records since this page was drawn; a new start here would replace them.
+      if (saved && !exists && await Vault.exists()) { release(); swap('main'); await onChange(); setBusy(false); return; }
+      await onOpen(await f());
+    } catch { release(); setError(fail); setBusy(false); }
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -65,8 +70,8 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
   const gate = <div className="gate">
       {exists && !demo && door && <Languages />}
       {!keeps && <p className="notice">{t('noStore')}</p>}
-      {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>
-        <div className="row"><button className="danger" onClick={async () => { await Vault.erase(); mark(null); keep(null, false); setBackup(null); try { localStorage.removeItem('vitalis-calendar'); } catch { /* private window */ } swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
+      {mode === 'erase' ? <><h2>{t('eraseYes')}</h2><p>{t('eraseSure')}</p>{error && <p className="error" role="alert">{t(error)}</p>}
+        <div className="row"><button className="danger" onClick={async () => { if (!await claim()) return setError('otherTab'); await Vault.erase(); mark(null); keep(null, false); setBackup(null); try { localStorage.removeItem('vitalis-calendar'); } catch { /* private window */ } release(); swap('main'); await onChange(); }}>{t('eraseYes')}</button><button onClick={() => swap('main')}>{t('cancel')}</button></div></>
       : demo && mode === 'main' ? <><h2>{t('createTitle')}</h2><p>{t('sampleHere')}</p>{error && <p className="error" role="alert">{t(error)}</p>}<div className="row"><button onClick={() => swap('erase')}>{t('eraseYes')}</button></div></>
       : <form onSubmit={submit}>
         <h2>{t(mode === 'restore' ? 'restore' : exists ? 'unlockTitle' : 'createTitle')}</h2>
@@ -85,7 +90,7 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
     </div>;
   if (policy) return <main className="page policy"><Languages /><Privacy back={() => { location.hash = ''; }} /></main>;
   if (exists && sample == null) return null;
-  const tryDemo = () => attempt(async () => { if (exists) return demo ? Vault.unlock(SAMPLE) : Vault.passing(sampleData()); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail');
+  const tryDemo = () => attempt(async () => { if (exists) return demo ? Vault.unlock(SAMPLE) : Vault.passing(sampleData()); const v = await Vault.create(SAMPLE, sampleData()); mark('1'); return v; }, exists ? 'wrong' : 'saveFail', !exists || demo);
   if (!exists || demo || !door) return <Welcome languages={<Languages />} busy={busy} onDemo={tryDemo} onOwn={exists && !demo ? () => { setDoor(true); scrollTo(0, 0); } : undefined}>{gate}</Welcome>;
   return <main className="lock open"><Signal lines={lines} hot={hot} onPoint={setHot} />
     <div className="wide"><div className="pitch"><span className="brand"><Mark />Vitalis</span><h1>{t('heroTitle')}</h1><p className="tag">{t('tagline')}</p><div className="row"><button className="plain" onClick={() => { setDoor(false); scrollTo(0, 0); }}>{t('seeSite')}</button><button className="plain" onClick={() => { location.hash = 'privacy'; }}>{t('policy')}</button></div></div>{gate}</div></main>;

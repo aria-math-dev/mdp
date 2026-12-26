@@ -48,6 +48,16 @@ export async function initStore() {
   return true;
 }
 
+/* ---------- one open page at a time: each page saves everything it holds, so a second one would undo the first ---------- */
+let letGo: (() => void) | null = null;
+/** False when another tab or window has the records open. The browser frees the claim by itself when a page closes. */
+// shortcut: a browser without Web Locks (before 2022) is let through unguarded; compare a saved version number if those matter.
+export const claim = () => new Promise<boolean>(ok => {
+  if (!navigator.locks) return ok(true);
+  navigator.locks.request('vitalis', { ifAvailable: true }, l => { ok(!!l); return l ? new Promise<void>(done => { letGo = done; }) : undefined; }).catch(() => ok(true));
+});
+export const release = () => { letGo?.(); letGo = null; };
+
 /* ---------- crypto ---------- */
 const aes = (raw: Bytes) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 const seal = async (k: CryptoKey, b: Bytes): Promise<Box> => {

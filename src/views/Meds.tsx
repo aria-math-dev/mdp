@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Field, Head, Icon, useApp, useT } from '../ctx';
 import { CONDITION, FOOD } from '../i18n';
-import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, type Alert, type Drug, type Level } from '../core/meds';
+import { checkDrug, DRUG, DRUGS, findDrug, isActive, isCurrent, MISSED, noteLeft, type Alert, type Drug, type Level } from '../core/meds';
 import { latest } from '../core/labs';
 import { ageRows, ILLNESS, WORKS, type Illness } from '../core/works';
 import { STUDIES } from '../core/studies';
@@ -26,6 +26,8 @@ export function Alerts({ list, known = true, current = false }: { list: Alert[];
 /** A brand with letters added can hold a second medicine, which was not checked. */
 const Two = ({ name, d }: { name: string; d: Drug }) => { const { t, x } = useT();
   return maybeTwo(name, d.names) ? <div className="alert care two-in-one"><b><Icon n="urgent" />{t('twoTitle')}</b><p>{t('twoWhy')} {x(d.name)}. {t('twoDo')}</p></div> : null; };
+/** What was typed as an allergy and could not be checked is said, not passed over. */
+const NoteLeft = () => { const { person } = useApp(), { t } = useT(), left = noteLeft(person.allergyNote); return left ? <p className="warn">{t('noteLeft')}: {left}</p> : null; };
 export function DrugInfo({ d }: { d: Drug }) {
   const { person } = useApp(), { t, x, day } = useT(), seen = REVIEWED[d.id], w = WORKS[d.id], age = ageYears(person.dob), worse = Object.entries(d.avoid ?? {}) as [Condition, Level][];
   return <><p className={`checked ${seen ? 'yes' : ''}`}>{seen ? `${t(seen.by === 'doctor' ? 'byDoctor' : 'byPharmacist')}, ${day(seen.on)}` : t('notReviewed')}</p><SeeIt w={w} /><section className="ages"><h2>{t('byAge')}</h2><ul>{ageRows(d).map(r => { const you = age >= r.from && (r.to == null || age < r.to);
@@ -71,6 +73,7 @@ export function AddMed() {
     {typed && d && <Two name={name} d={d} />}
     {/* Half a medicine checked is not "no problem found". */}
     {typed && (alerts.length > 0 || !d || !maybeTwo(name, d.names)) && <Alerts list={alerts} known={!!d} />}
+    {typed && d && <NoteLeft />}
     {stop && <label className="tick"><input type="checkbox" checked={aware} onChange={e => setAware(e.target.checked)} />{t('doctorKnows')}</label>}
     <div className="grid2"><Field label={t('dose')}><input id="med-dose" value={dose} onChange={e => setDose(e.target.value)} /></Field>
       <Field label={t('food')}><select value={food ?? d?.food ?? 'any'} onChange={e => setFood(e.target.value as Food)}>{(Object.keys(FOOD) as Food[]).map(f => <option key={f} value={f}>{x(FOOD[f])}</option>)}</select></Field></div>
@@ -94,7 +97,7 @@ export function Lookup() {
   for (const d of hits) if (!REVIEWED[d.id]) { const k = [...x(d.name)][0].toUpperCase(); groups.set(k, [...groups.get(k) ?? [], d]); }
   const d = open ? DRUG[open] : null;
   if (d) { const found = check(d);
-    return <><Head title={x(d.name)} sub={d.names.slice(1).map(n => n[0].toUpperCase() + n.slice(1)).join(', ')} back={() => setOpen(null)} tone={level(found) ?? 'clear'} aside={<><h2>{t('checkedFor')} {person.name}</h2><Alerts list={found} /></>} /><DrugInfo d={d} /></>; }
+    return <><Head title={x(d.name)} sub={d.names.slice(1).map(n => n[0].toUpperCase() + n.slice(1)).join(', ')} back={() => setOpen(null)} tone={level(found) ?? 'clear'} aside={<><h2>{t('checkedFor')} {person.name}</h2><Alerts list={found} /><NoteLeft /></>} /><DrugInfo d={d} /></>; }
   return <><Head title={t('lookup')} back={() => go('meds')} aside={<><Field label={t('medName')}><input id="lookup" type="search" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} /></Field>
       <Field label={t('illness')}><select id="illness" value={ill ?? ''} onChange={e => setIll((e.target.value || null) as Illness | null)}><option value="">{t('anyIllness')}</option>{(Object.keys(ILLNESS) as Illness[]).map(k => <option key={k} value={k}>{x(ILLNESS[k])}</option>)}</select></Field></>} />
     <div className="key"><p role="status"><b>{hits.length}</b> {t(hits.length === 1 ? 'medOne' : 'medCount')}</p><p>{t('checkedFor')} {person.name}:</p><p><i className="flag stop" />{t('stop')}</p><p><i className="flag care" />{t('care')}</p>{!done.length && <p className="none">{t('noneReviewed')}</p>}</div>
