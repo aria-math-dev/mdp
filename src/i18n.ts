@@ -61,6 +61,8 @@ export const UI = {
   unlockTitle: ['Welcome back', 'फिर से स्वागत है', 'மீண்டும் வரவேற்கிறோம்'],
   unlock: ['Unlock', 'खोलें', 'திற'],
   unlockBio: ['Use fingerprint or face', 'फ़िंगरप्रिंट या चेहरे से खोलें', 'கைரேகை அல்லது முகத்தால் திற'],
+  fileLost: ['The photo or file could not be kept on this device, so nothing is saved yet. Free some space and save again. Keep the paper report.', 'फ़ोटो या फ़ाइल इस डिवाइस पर रखी नहीं जा सकी, इसलिए अभी कुछ सेव नहीं हुआ। जगह खाली करके फिर सेव करें। कागज़ की रिपोर्ट संभालकर रखें।', 'படம் அல்லது கோப்பை இந்தக் கருவியில் வைக்க முடியவில்லை; இன்னும் எதுவும் சேமிக்கப்படவில்லை. இடம் காலி செய்து மீண்டும் சேமியுங்கள். காகித அறிக்கையைப் பத்திரமாக வையுங்கள்.'],
+  noFile: ['Save only the numbers', 'केवल नंबर सेव करें', 'எண்களை மட்டும் சேமி'],
   otherTab: ['Vitalis is already open in another tab or window. Lock or close it there, then try again.', 'विटालिस दूसरे टैब या विंडो में पहले से खुला है। उसे वहाँ लॉक या बंद करें, फिर कोशिश करें।', 'விட்டாலிஸ் வேறொரு தாவல் அல்லது சாளரத்தில் ஏற்கனவே திறந்துள்ளது. அங்கே பூட்டுங்கள் அல்லது மூடுங்கள்; பிறகு மீண்டும் முயலுங்கள்.'],
   wrong: ['That did not open it. Check the passphrase and try again.', 'नहीं खुला। पासफ़्रेज़ जाँचकर फिर कोशिश करें।', 'திறக்கவில்லை. சரிபார்த்து மீண்டும் முயலுங்கள்.'],
   bioFail: ['That did not work. Use your passphrase.', 'काम नहीं किया। पासफ़्रेज़ से खोलें।', 'வேலை செய்யவில்லை. கடவுச்சொற்றொடரைப் பயன்படுத்துங்கள்.'],
