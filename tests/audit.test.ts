@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { extract, extractResults } from '../src/core/extract';
 import { card } from '../src/core/emergency';
+import { DOUBT } from '../src/core/photo';
 import { today } from '../src/core/dates';
 import { checkDrug, DRUG, findDrug, noteLeft } from '../src/core/meds';
 import { judge, TESTS, worst } from '../src/core/labs';
@@ -15,6 +16,19 @@ it('reads tests whose name only contains the letters of "ratio"', () => {
 });
 it('the 3 of "3rd generation" is not the result', () => {
   for (const s of ['TSH 3rd Generation 8.4 uIU/mL 0.4 - 4.5', 'TSH (3rd Generation) 8.4 uIU/mL', 'TSH - 3rd Gen. 8.4 uIU/mL']) expect(val(s), s).toEqual({ tsh: 8.4 });
+});
+
+it('the hours after a meal, a clock time or a date are not the result', () => {
+  for (const s of ['Post Prandial Glucose 2 hr 240 mg/dL', 'Glucose Post Prandial 2 hours 240 mg/dL 70 - 140', 'Glucose Post Prandial 1-2 hrs 240 mg/dL', 'Glucose PP 1.5 hrs 240 mg/dL', 'Glucose Post Prandial 2 hr\n240 mg/dL']) expect(extractResults(s), s).toMatchObject([{ test: 'ppbs', value: 240, unsure: false }]);
+  for (const s of ['12/05/2024', '12-05-24', '12.05.2024', '2024-05-12', '12 May 2024', '12-May-2024 08:30', '08:30 AM']) expect(extractResults(`Fasting Blood Sugar ${s} 110 mg/dL 70 - 99`), s).toMatchObject([{ test: 'fbs', value: 110, refLo: 70, refHi: 99, unsure: false }]);
+  expect(val('Fasting Blood Sugar 12/05/2024')).toEqual({});
+});
+it('a digit in doubt still counts when another number stands before it', () => {
+  for (const s of [`Post Prandial Glucose 2 hr 24${DOUBT}0 mg/dL`, `Fasting Blood Sugar 12/05/2024 11${DOUBT}0 mg/dL`, `TSH 3rd Generation 8${DOUBT}.4 uIU/mL`]) expect(extractResults(s)[0].unsure, s).toBe(true);
+});
+it('ranges and "high" marks still read as before', () => {
+  expect(extractResults('Hemoglobin 18 H g/dL 13-17')).toMatchObject([{ value: 18, refLo: 13, refHi: 17 }]); expect(extractResults('Total WBC Count 7.8 thou/mm3 4.0-11.0')).toMatchObject([{ value: 7800, refLo: 4000, refHi: 11000 }]);
+  expect(extractResults('Potassium 4.4 mmol/L 3.5-5.1')).toMatchObject([{ value: 4.4, refLo: 3.5, refHi: 5.1 }]); expect(extractResults('Fasting Glucose 95 mg/dL 70-99')).toMatchObject([{ value: 95, refLo: 70, refHi: 99 }]);
 });
 
 const base = { ...sampleData().profiles[0], allergies: [], conditions: [], allergyNote: '', dob: '1985-01-01' };
