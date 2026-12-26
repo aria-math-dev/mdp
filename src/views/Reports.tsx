@@ -1,3 +1,4 @@
+import { bigReport, LIMIT } from '../core/limits';
 import { useMemo, useState } from 'react';
 import { DEMO_PAGE, Field, fmt, Head, Icon, TierGroups, useApp, useT } from '../ctx';
 import { KIND } from '../i18n';
@@ -46,7 +47,7 @@ const n = (s: string) => s.trim() === '' ? undefined : Number(s);
 export function AddReport() {
   const { data, person, go, update, vault } = useApp(), { t, x } = useT();
   const [step, setStep] = useState<'pick' | 'reading' | 'recognising' | 'check'>('pick');
-  const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState(false);
+  const [text, setText] = useState(''), [file, setFile] = useState<File | null>(null), [error, setError] = useState<'readFail' | 'tooBig' | null>(null);
   const [rows, setRows] = useState<Row[]>([]), [kind, setKind] = useState<DocKind>('lab'), [title, setTitle] = useState(''), [date, setDate] = useState(today()), [dateUnsure, setDateUnsure] = useState(false);
   const [drugs, setDrugs] = useState<string[]>([]), [sure, setSure] = useState(false);
 
@@ -55,8 +56,9 @@ export function AddReport() {
     setKind(e.kind); setDrugs(e.drugs); setDate(e.date ?? today()); setDateUnsure(e.dateUnsure ?? (!e.date && e.results.length > 0)); setTitle(x(KIND[e.kind])); setSure(false); setStep('check');
   };
   const load = async (f: File) => {
-    setError(false); setFile(f); setStep('reading');
-    try { review(await readFile(f, setStep)); } catch (e) { console.error(e); setError(true); setStep('pick'); }
+    if (bigReport(f)) return setError('tooBig');
+    setError(null); setFile(f); setStep('reading');
+    try { review(await readFile(f, setStep)); } catch (e) { console.error(e); setError('readFail'); setStep('pick'); }
   };
   const edit = (key: string, p: Partial<Row>) => { setRows(rs => rs.map(r => r.key === key ? { ...r, ...p } : r)); setSure(false); };
   const bad = (r: Row) => { const v = n(r.value), [lo, hi] = TEST[r.test].plausible; return v == null || Number.isNaN(v) || v < lo || v > hi; };
@@ -81,9 +83,9 @@ export function AddReport() {
 
   if (step === 'reading' || step === 'recognising') return <div className="wait" role="status"><div className="pulse" /><p>{t(step)}</p></div>;
   if (step === 'pick') return <><Head title={t('addReport')} sub={person.name} back={() => go('reports')} />
-    {error && <p className="error" role="alert">{t('readFail')}</p>}
+    {error && <p className="error" role="alert">{t(error)}</p>}
     <label className="drop"><input type="file" accept={DEMO_PAGE ? '.pdf,.txt' : 'image/*,.pdf,.txt'} onChange={e => { const f = e.target.files?.[0]; if (f) void load(f); e.target.value = ''; }} /><Icon n="reports" /><b>{DEMO_PAGE ? 'PDF' : t('choose')}</b><small>{t('chooseWhy')}</small></label>
-    <Field label={t('orPaste')}><textarea id="report-text" rows={6} value={text} onChange={e => setText(e.target.value)} /></Field>
+    <Field label={t('orPaste')}><textarea id="report-text" rows={6} maxLength={LIMIT.paste} value={text} onChange={e => setText(e.target.value)} /></Field>
     <div className="row"><button className="main" disabled={!text.trim()} onClick={() => { setFile(null); review(extract(text)); }}>{t('read')}</button><button onClick={() => setText(sampleReport())}>{t('sample')}</button>
       <button className="plain" onClick={() => { setFile(null); review({ kind: 'lab', date: null, results: [], drugs: [] }); }}>{t('byHand')}</button></div></>;
 

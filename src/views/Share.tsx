@@ -1,3 +1,4 @@
+import { LIMIT } from '../core/limits';
 import { useState } from 'react';
 import { Field, save, useApp, useT } from '../ctx';
 import { join, pack, unpack } from '../core/share';
@@ -25,8 +26,9 @@ export function SendPerson() {
 /** Records sent by a relative. */
 export function ReceivePerson() {
   const { data, update, pick, go } = useApp(), { t } = useT();
-  const [file, setFile] = useState<File | null>(null), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<'getBad' | 'getFull' | null>(null);
+  const [file, setFile] = useState<File | null>(null), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<'getBad' | 'getFull' | 'tooBig' | null>(null);
   const add = async () => {
+    if (file!.size > LIMIT.parcel) return setError('tooBig');
     setBusy(true); setError(null);
     try {
       const a = unpack(await openParcel(await file!.text(), code));

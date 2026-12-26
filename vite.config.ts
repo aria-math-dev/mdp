@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       react(),
       !page && {
         name: 'csp', apply: 'build' as const,
-        transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' as const }],
+        transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' as const }, { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' as const }],
       },
       !page && VitePWA({
         registerType: 'autoUpdate',

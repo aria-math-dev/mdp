@@ -1,3 +1,4 @@
+import { LIMIT } from '../core/limits';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Field, LangCtx, Mark, useT } from '../ctx';
 import { MIN_PASS, Vault } from '../core/vault';
@@ -51,7 +52,7 @@ export function Lock({ door, setDoor, exists, keeps, onOpen, onChange }: { door:
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (mode === 'restore') { if (file) void attempt(async () => { const v = await Vault.importBackup(await file.text(), pass); mark(pass === SAMPLE ? '1' : '0'); keep(null, false); setBackup({ saved: today() }); return v; }, 'restoreBad'); return; }
+    if (mode === 'restore') { if (file && file.size > LIMIT.backup) return setError('tooBig'); if (file) void attempt(async () => { const v = await Vault.importBackup(await file.text(), pass); mark(pass === SAMPLE ? '1' : '0'); keep(null, false); setBackup({ saved: today() }); return v; }, 'restoreBad'); return; }
     if (exists) { void attempt(() => Vault.unlock(pass), 'wrong'); return; }
     if (pass.length < MIN_PASS) return setError('passShort');
     if (grade(pass) === 'weak') return setError('passWeak');
