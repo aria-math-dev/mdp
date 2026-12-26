@@ -219,7 +219,8 @@ export function judge(r: Result, p: Pick<Profile, 'sex' | 'dob' | 'conditions'>,
   const [lo, hi] = healthyRange(r, p, on);
   if (lo != null && v < lo) return { tier: 'improve', dir: 'lo' };
   if (hi != null && v > hi) return { tier: 'improve', dir: 'hi' };
-  if (special && r.refLo == null && r.refHi == null) return { tier: null, dir: null };
+  // Half a printed range cannot clear someone: every side that can be a worry needs its own limit.
+  if (special && (t.lo && r.refLo == null || t.hi && r.refHi == null)) return { tier: null, dir: null };
   return { tier: 'ok', dir: null };
 }
 
@@ -238,7 +239,8 @@ export function latest(reports: Report[], p: Profile): Reading[] {
   return [...m.values()].sort((a, b) => rank(b.tier) - rank(a.tier));
 }
 export const rank = (t: Tier | null) => t === 'urgent' ? 3 : t === 'improve' ? 2 : t === 'ok' ? 1 : 0;
-export const worst = (ts: (Tier | null)[]): Tier | null => ts.reduce<Tier | null>((a, b) => rank(b) > rank(a) ? b : a, null);
+/** The most serious of several. One that could not be judged keeps the whole from being called fine. */
+export const worst = (ts: (Tier | null)[]): Tier | null => (['urgent', 'improve'] as const).find(k => ts.includes(k)) ?? (ts.length && !ts.includes(null) ? 'ok' : null);
 
 export type Drift = 'stillGood' | 'nowGood' | 'closer' | 'same' | 'further';
 /** The newest value against the one before it: how far each sits outside the healthy range. Changes under 3% of the limit count as the same. */

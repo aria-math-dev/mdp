@@ -10,9 +10,9 @@ const VESSELS = ['M172 134c8 20 11 44 15 74s8 66 11 112', 'M181 172c6 8 8 15 10 
 const ORDER: Region[] = ['blood', 'bones', 'lungs', 'brain', 'thyroid', 'kidneys', 'liver', 'pancreas', 'heart'];
 
 /** The body with each part in its group's colour. Without `pick` it is only a picture. */
-export function Figure({ tier, sel, pick }: { tier: (r: Region) => Tier | null; sel?: Region; pick?: (r: Region) => void }) {
+export function Figure({ tier, word, sel, pick }: { tier: (r: Region) => Tier | null; word?: (r: Region) => string; sel?: Region; pick?: (r: Region) => void }) {
   const { t, x } = useT();
-  const tap = (r: Region) => pick && { role: 'button', tabIndex: 0, 'aria-pressed': sel === r, 'aria-label': `${x(REGION[r])}: ${tier(r) ? x(TIER[tier(r)!]) : t('notTested')}`,
+  const tap = (r: Region) => pick && { role: 'button', tabIndex: 0, 'aria-pressed': sel === r, 'aria-label': `${x(REGION[r])}: ${word?.(r)}`,
   onClick: () => pick(r), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } } };
   const heat = (r: Region, k: Tier) => pick && r !== 'blood' && tier(r) === k && <g key={r} clipPath="url(#within)"><g className={`heat ${k}`} transform={ORGANS[r][1]}>{ORGANS[r][0].map(d => <path key={d} d={d} />)}</g></g>;
   return <svg viewBox="20 0 200 330" {...(pick ? { role: 'group', 'aria-label': t('body') } : { 'aria-hidden': true })}>
@@ -35,14 +35,15 @@ export function BodyMap({ calm = false }: { calm?: boolean }) {
   const list = latest(data.reports, person);
   const by = (r: Region) => list.filter(q => TEST[q.test].region === r);
   const tier = (r: Region) => worst(by(r).map(q => q.tier));
+  const word = (r: Region) => { const k = tier(r); return k ? x(TIER[k]) : t(by(r).length ? 'notJudged' : 'notTested'); };
   const sorted = [...ORDER].sort((a, b) => rank(tier(b)) - rank(tier(a)));
   const [sel, setSel] = useState<Region>((calm && sorted.find(r => tier(r) && tier(r) !== 'urgent')) || sorted[0]), out = useRef<HTMLElement>(null);
   const pick = (r: Region) => { setSel(r); requestAnimationFrame(() => out.current?.scrollIntoView({ block: 'nearest' })); };
   return <div className="bodymap">
-      <Figure tier={tier} sel={sel} pick={pick} />
+      <Figure tier={tier} word={word} sel={sel} pick={pick} />
       <div>
         <section ref={out} className="part" aria-live="polite"><h3 className="big">{x(REGION[sel])}</h3>{tier(sel) === 'urgent' && <p className="now">{t('callNow')}</p>}{by(sel).length ? <ul className="results">{by(sel).map(r => <ResultRow key={r.test} r={r} />)}</ul> : <p className="muted">{t('notTested')}</p>}</section>
-        <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => pick(r)}><Dots tier={k} /><span><b>{x(REGION[r])}</b><small>{k ? x(TIER[k]) : t('notTested')}</small></span></button>; })}</div>
+        <div className="regions">{sorted.map(r => { const k = tier(r); return <button key={r} aria-pressed={sel === r} onClick={() => pick(r)}><Dots tier={k} /><span><b>{x(REGION[r])}</b><small>{word(r)}</small></span></button>; })}</div>
       </div>
     </div>;
 }

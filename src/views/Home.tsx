@@ -30,7 +30,7 @@ export function Home({ onSimple }: { onSimple: () => void }) {
         {top === 'urgent' && <p className="now">{t('evenWell')}</p>}{!list.length && <><p>{t('noReportWhy')}</p><button className="main" onClick={() => go('add-report')}><Icon n="plus" />{t('addReport')}</button></>}</div>
         {top === 'urgent' && <ul className="results">{list.filter(r => r.tier === 'urgent').map(r => <ResultRow key={r.test} r={r} />)}</ul>}
       </div>
-      {top && <div className="tally"><div aria-hidden="true">{TALLY.flatMap(k => rows(k).map(r => <i key={r.test} className={k} />))}</div>
+      {list.some(r => r.tier) && <div className="tally"><div aria-hidden="true">{TALLY.flatMap(k => rows(k).map(r => <i key={r.test} className={k} />))}</div>
         <div className="tiers">{TALLY.filter(k => rows(k).length).map(k => <button key={k} className={k} onClick={() => document.getElementById(k === 'urgent' ? 'at-home' : `tier-${k}`)?.scrollIntoView({ behavior: 'smooth' })}><b className="n">{rows(k).length}</b> {x(TIER[k])}</button>)}</div></div>}
     </section>
     {ageYears(person.dob) >= 60 && <div className="easier"><p><b>{t('simple')}.</b> {t('simpleWhy')}</p><button onClick={onSimple}>{t('openIt')}</button></div>}
