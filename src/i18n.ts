@@ -137,7 +137,7 @@ export const UI = {
   confirm: ['I compared these numbers with the paper report', 'मैंने ये नंबर कागज़ी रिपोर्ट से मिला लिए हैं', 'இந்த எண்களைக் காகித அறிக்கையுடன் ஒப்பிட்டேன்'],
   badNumber: ['This number is not possible for this test. A point may be missing, or the unit is different.', 'इस जाँच में यह संख्या संभव नहीं। दशमलव छूटा हो सकता है या इकाई अलग है।', 'இந்தப் பரிசோதனைக்கு இந்த எண் சாத்தியமில்லை. புள்ளி விடுபட்டிருக்கலாம், அல்லது அலகு வேறாக இருக்கலாம்.'],
   foundMeds: ['Medicines named in this document', 'इस दस्तावेज़ में लिखी दवाएँ', 'இந்த ஆவணத்தில் உள்ள மருந்துகள்'], foundMedsWhy: ['After saving, add each one in Medicines to check it.', 'सेव करने के बाद हर दवा को "दवाएँ" में जोड़कर जाँचें।', 'சேமித்தபின் ஒவ்வொன்றையும் "மருந்துகள்" பகுதியில் சேர்த்துச் சரிபாருங்கள்.'],
-  openFile: ['Open the original', 'मूल फ़ाइल खोलें', 'மூலக் கோப்பைத் திற'], latest: ['Latest', 'नवीनतम', 'சமீபத்தியவை'], byReport: ['By date', 'तारीख से', 'தேதி வாரியாக'], trends: ['Over time', 'समय के साथ', 'காலப்போக்கில்'],
+  openFile: ['Open the original', 'मूल फ़ाइल खोलें', 'மூலக் கோப்பைத் திற'], latest: ['Latest', 'नवीनतम', 'புதியவை'], byReport: ['By date', 'तारीख से', 'தேதிப்படி'], trends: ['Over time', 'समय के साथ', 'மாற்றம்'],
   evenWell: ['Go even if you feel well.', 'ठीक लगने पर भी जाएँ।', 'நன்றாக உணர்ந்தாலும் செல்லுங்கள்.'], light: ['Light screen', 'उजली स्क्रीन', 'வெளிர் திரை'],
   fine: ['In the healthy range. Keep doing what you do.', 'स्वस्थ सीमा में है। ऐसे ही जारी रखें।', 'ஆரோக்கிய வரம்பில் உள்ளது. இப்படியே தொடருங்கள்.'],
   callNow: ['This needs a doctor today, even if you feel well.', 'ठीक लगने पर भी आज ही डॉक्टर को दिखाएँ।', 'நன்றாக உணர்ந்தாலும் இன்றே மருத்துவரைப் பாருங்கள்.'],

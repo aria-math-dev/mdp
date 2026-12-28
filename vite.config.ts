@@ -22,9 +22,14 @@ export default defineConfig(({ mode }) => {
         name: 'csp', apply: 'build' as const,
         transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' as const }, { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' as const }],
       },
+      !page && {
+        name: 'fonts-first', apply: 'build' as const,
+        transformIndexHtml: { order: 'post' as const, handler: (_: string, { bundle }: { bundle?: object }) => Object.keys(bundle ?? {}).filter(f => /(anek-latin-latin-wght|lora-latin-700-italic).*\.woff2$/.test(f))
+          .map(f => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })) },
+      },
       !page && VitePWA({
         registerType: 'autoUpdate',
-        workbox: { importScripts: ['refresh.js'], globIgnores: ['refresh.js'], globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,gz}'], maximumFileSizeToCacheInBytes: 20e6 },
+        workbox: { importScripts: ['refresh.js'], globIgnores: ['refresh.js', 'share.jpg'], globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,gz}'], maximumFileSizeToCacheInBytes: 20e6 },
         manifest: {
           name: 'Vitalis', short_name: 'Vitalis', description: 'Simple records, serious privacy',
           theme_color: '#141213', background_color: '#141213', display: 'standalone', start_url: './',
