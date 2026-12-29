@@ -1,68 +1,184 @@
 # Vitalis
 
-Simple records, serious privacy. A family health record that turns a lab report into three
-groups (**maintain**, **improve**, **act now**), checks medicines for danger, and works with
-no internet.
+**Simple records, serious privacy.**
 
-> **Prototype.** The medical content (test limits, medicine rules, translations) has not been
-> reviewed by a doctor, pharmacist or native medical translator. Do not use it for real care
-> until it has.
+Vitalis is an offline-first, multilingual family health-record application. It helps families organise medical reports, understand recorded laboratory results, keep track of medicines and vaccinations, and carry essential information for emergencies — without requiring a server or an account.
 
-## Run it
+> [!IMPORTANT]
+> **Academic / student prototype.** Vitalis is not a medical device or medical service. Its laboratory reference ranges, medicine rules and translations have not been independently reviewed by a clinician, pharmacist or native medical translator. Do not use it to make real treatment decisions, change medicines or substitute for professional medical care. Its encryption has not been independently security-audited.
+
+## What Vitalis does
+
+| Capability | Description |
+| --- | --- |
+| Laboratory reports | Organises results into three understandable groups: **maintain**, **improve** and **act now**. |
+| Document capture | Reads photos, PDFs and text using local document processing and OCR; extracted values must be reviewed before saving. |
+| Medicine information | Includes a catalogue of 114 medicines across 44 illnesses, with age considerations, interaction checks, educational explanations and study references. |
+| Health history | Presents report trends over time and a visual body map of relevant results. |
+| Family profiles | Supports up to four family members, with separate reports, medicines and vaccination records. |
+| Medicine reminders | Tracks scheduled and recorded doses and can export calendar alarms for the device's calendar. |
+| Immunisation | Includes a childhood vaccination schedule. |
+| Emergency access | Generates an offline emergency card and QR code with selected essential information. |
+| Record sharing | Supports encrypted backups and encrypted person-to-person record files. |
+| Doctor view | Provides a temporary, read-only on-device view of selected records, which locks automatically when its timer ends. |
+| Accessibility | Offers English, Hindi and Tamil, larger text, light/dark appearance and a simplified interface. |
+
+## How it works
+
+1. Open Vitalis in a supported browser or install it as a progressive web app (PWA).
+2. Create a local vault and a family profile, or explore the sample-data demo.
+3. Upload a laboratory report, enter results manually, or add medicine and vaccination records.
+4. Review and correct extracted information before saving.
+5. Explore report categories, trends and medicine information. Share or back up records only when needed.
+
+Vitalis uses **deterministic, readable rules**, not a trained diagnostic machine-learning model. The implementation currently includes 27 laboratory tests.
+
+## Privacy and security design
+
+Vitalis processes and stores health records locally. It does not require Google login, a cloud database, a medical API or an internet connection for the core installed app.
+
+- **Encrypted vault:** a random 256-bit data key protects records with AES-GCM; the key is wrapped using a passphrase-derived key (PBKDF2). Encrypted records are stored in IndexedDB when available.
+- **Optional device unlock:** WebAuthn PRF can enable biometric/device-authenticator unlock on supported browsers and devices.
+- **Automatic locking:** the app locks after five minutes of inactivity.
+- **Local processing:** OCR and PDF processing are bundled with the application.
+- **Network restrictions:** the full production build applies a Content Security Policy restricting outbound connections.
+- **Data portability:** encrypted backup files can be exported, and individual family records can be shared as encrypted files with a separate code.
+
+### Important privacy trade-offs
+
+- A passphrase cannot be reset by a server. Keep encrypted backups in a safe location.
+- A few non-identifying preferences and reminder times are kept outside the vault. Calendar alarms may sync through the user's calendar provider, but do not name a person or medicine.
+- The emergency card and its QR code are intentionally **not encrypted** so a helper can read them. Anyone with access to the card or code can read its contents.
+- Someone with the passphrase, or access to an unlocked device, can view records. Clearing browser data can remove the locally stored vault.
+- Initial app downloads and updates use the internet; hosting providers may receive normal website-visit metadata. External source links open separate websites.
+
+See the in-app privacy page and [privacy implementation](src/core/privacy.ts) for more detail.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, CSS |
+| Build | Vite |
+| Offline installation | Vite PWA plugin, service worker, Web App Manifest |
+| Document processing | Tesseract.js, PDF.js |
+| Local data | IndexedDB, Web Crypto API |
+| Device authentication | WebAuthn PRF (where available) |
+| QR generation | qrcode-generator |
+| Testing | Vitest |
+| Deployment | GitHub Actions and GitHub Pages |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 22 (the version used by the GitHub Actions workflow)
+- npm
+- A modern browser with Web Crypto support; HTTPS or localhost for secure-context browser features
+
+### Local development
 
 ```bash
-npm install
-npm run dev        # development
-npm test           # unit tests
-npm run build      # installable app in dist/
-npm run preview    # serve dist/
+git clone https://github.com/aria-math-dev/mdp.git
+cd mdp
+npm ci
+npm run dev
 ```
 
-Host `dist/` on any static HTTPS host, open it on a phone and choose "Add to Home Screen".
-After the first visit it works offline. `npm run build:preview-page` makes a cut-down demo.
+Open the local URL printed by Vite.
 
-## What is where
+### Build and test
 
-| Slide | Code |
-|---|---|
-| Three-tier report | `src/core/labs.ts`: 27 tests, limits, advice, the `judge` rule |
-| Photo / PDF reading and manual correction | `src/core/extract.ts`, `src/views/Reports.tsx` |
-| Medicine information, age limits, interactions | `src/core/meds.ts`, `src/core/more.ts`: 114 medicines for 44 illnesses, main warnings compared with US labels (`src/core/labels.ts`), not reviewed by a clinician |
-| How medicines work, moving pictures, age rows, study results (all 114 medicines) | `src/core/works.ts`, `src/views/Scene.tsx`, `src/core/studies.ts`, `src/core/studies-more.ts` |
-| Body heatmap | `src/views/Body.tsx` |
-| Health timeline | `src/views/Trend.tsx` |
-| Immunization schedule | `src/core/vaccines.ts` |
-| Offline emergency QR | `src/core/emergency.ts` |
-| Encryption, biometric unlock, backup | `src/core/vault.ts` |
-| Time-limited doctor access | `DoctorView` in `src/views/Settings.tsx` |
-| Languages (English, Hindi, Tamil) | `src/i18n.ts` and the text beside each test and medicine |
+```bash
+npm test           # run the automated tests
+npm run build      # type-check and create the full production PWA in dist/
+npm run preview    # serve the production build locally
+```
 
-## Rules the code keeps
+For a smaller hosted demonstration without the full service worker and OCR asset bundle:
 
-- If our range and the range printed on the report disagree, the more cautious one wins.
-- Under 18 or pregnant: no "healthy" verdict without the range printed on the report.
-- A medicine not in the list is shown as **not checked**, never as safe.
-- Numbers read from a file are never saved until a person confirms them.
-- The browser blocks connections to every other server (Content-Security-Policy in `vite.config.ts`).
+```bash
+npm run build:preview-page
+```
 
-## Where it differs from the first version of the slides, and why
+This creates the preview build in `dist-page/`.
 
-`Vitalis_corrected.pptx` already has these corrections.
+### Deployment and offline use
 
-| First slides said | App does | Why |
-|---|---|---|
-| XGBoost protects the database | AES-256-GCM, key wrapped with PBKDF2 | XGBoost predicts; it cannot encrypt or protect anything |
-| AI-trained report simplifier | Fixed, readable limits | There is no labelled data to train on, and every verdict can be checked |
-| Google login | Passphrase, fingerprint or face | A login needs a server and internet; the slides also promise neither |
-| Face scan matched to Aadhaar | Not built | Needs UIDAI approval; it cannot be done by an app alone |
-| ABHA linking | Stores the 14-digit number only | Real linking needs ABDM registration and certification |
-| "Government verified" medicine data | Marked as not reviewed | No official source is connected |
-| Reminders | Calendar file with daily alarms | A web app cannot ring reliably while closed without a server |
+Deploy `dist/` to a static HTTPS host. On a supported mobile browser, use the install option or **Add to Home Screen**. After the first successful load and caching of the app, core features work offline.
 
-The emergency QR is readable by anyone who scans it. That is its purpose, and its cost.
+The repository also includes a manually triggered [GitHub Pages workflow](.github/workflows/pages.yml) that installs dependencies, runs tests, builds the application and deploys the production output.
 
-## Sources
+## Repository structure
 
-- [National Immunization Schedule, MoHFW](https://www.mohfw.gov.in/sites/default/files/National%20Immunization%20Schedule.pdf)
-- [HPV campaign, PIB, February 2026](https://pib.gov.in/PressReleasePage.aspx?PRID=2234009)
-- [2023 AGS Beers Criteria summary, AAFP](https://www.aafp.org/afp/2024/0400/practice-guidelines-inappropriate-medication-use-older-adults) (medicines to avoid after 65)
+```text
+mdp/
+├── src/
+│   ├── core/                 # Domain rules, encryption and document processing
+│   ├── views/                # App screens and interactive user interface
+│   ├── App.tsx               # Application shell and navigation
+│   ├── i18n.ts               # Interface translations
+│   └── styles.css            # Application styling
+├── tests/                    # Automated tests for core logic and safeguards
+├── scripts/                  # OCR asset preparation
+├── public/                   # Icons and static assets
+├── docs/                     # Checked-in static site build
+├── .github/workflows/        # GitHub Pages deployment
+├── Vitalis_corrected.pptx    # Corrected project presentation
+├── package.json              # Dependencies and scripts
+└── vite.config.ts            # Build, PWA and test configuration
+```
+
+## Key implementation areas
+
+| Component | Source |
+| --- | --- |
+| Report rules and laboratory ranges | [labs.ts](src/core/labs.ts) |
+| Photo, PDF and text extraction | [extract.ts](src/core/extract.ts), [Reports.tsx](src/views/Reports.tsx) |
+| Medicine catalogue and interaction rules | [meds.ts](src/core/meds.ts), [more.ts](src/core/more.ts), [labels.ts](src/core/labels.ts) |
+| Medicine explanations and study references | [works.ts](src/core/works.ts), [Scene.tsx](src/views/Scene.tsx), [studies.ts](src/core/studies.ts), [studies-more.ts](src/core/studies-more.ts) |
+| Body map and report trends | [Body.tsx](src/views/Body.tsx), [Trend.tsx](src/views/Trend.tsx) |
+| Vaccination schedule | [vaccines.ts](src/core/vaccines.ts) |
+| Emergency QR | [emergency.ts](src/core/emergency.ts) |
+| Encryption and local storage | [vault.ts](src/core/vault.ts) |
+| Record sharing and backup | [share.ts](src/core/share.ts), [backup.ts](src/core/backup.ts) |
+| Reminders and calendar alarms | [remind.ts](src/core/remind.ts), [calendar.ts](src/core/calendar.ts) |
+| Language support | [i18n.ts](src/i18n.ts) |
+| Automated tests | [tests/](tests/) |
+
+## Safety rules and limitations
+
+The application is deliberately cautious about incomplete information:
+
+- When its reference range and the range printed on a report disagree, the more cautious result takes priority.
+- For people under 18 or who are pregnant, it does not give a healthy verdict without a printed reference range.
+- Medicines absent from the catalogue are marked **not checked**, rather than automatically considered safe.
+- Numbers extracted from documents are not saved until a person confirms them.
+- Reminder notifications are not guaranteed when the web app is closed; calendar export is provided as an alternative.
+- No government verification, Aadhaar identity matching or live ABHA integration is implemented. An ABHA number can be recorded locally.
+
+These safeguards do not constitute clinical validation.
+
+## Relationship to the project presentation
+
+The [corrected Vitalis presentation](Vitalis_corrected.pptx) reflects the implemented prototype, rather than unsupported claims in the original concept.
+
+| Original concept | Implemented approach |
+| --- | --- |
+| XGBoost database protection | AES-GCM encryption with a passphrase-derived key |
+| AI-trained medical report simplifier | Transparent, deterministic report rules |
+| Google login | Local passphrase and optional device-authenticator unlock |
+| Face matching with Aadhaar | Not implemented |
+| ABHA integration | Local storage of an ABHA number only |
+| Government-verified medicine information | Educational catalogue with explicit review limitations |
+| Always-on medicine alarms | In-app reminders and calendar export |
+
+## Reference material
+
+- [National Immunization Schedule — Ministry of Health and Family Welfare](https://www.mohfw.gov.in/sites/default/files/National%20Immunization%20Schedule.pdf)
+- [HPV vaccination campaign — Press Information Bureau, February 2026](https://pib.gov.in/PressReleasePage.aspx?PRID=2234009)
+- [2023 AGS Beers Criteria summary — American Family Physician](https://www.aafp.org/afp/2024/0400/practice-guidelines-inappropriate-medication-use-older-adults)
+
+---
+
+**Vitalis is a prototype for accessible, privacy-conscious family health-record management.** Clinical review, translation review, security auditing and real-world validation are necessary before use in medical care.
