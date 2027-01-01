@@ -526,3 +526,5 @@ body:has(>#root>.due.locked){padding-bottom:140px}
 .offers h3{font-size:1.25rem}.offers .cost{color:var(--soft)}.offers .cost b{font-size:2.3rem;line-height:1.1;color:var(--ink)}.offers ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;align-content:start}.offers ul li{display:flex;gap:10px;align-items:flex-start}.offers ul .icon{flex:none;width:20px;height:20px;margin-top:3px;color:var(--ok)}
 .offers .when{border-top:1px solid var(--line);padding-top:12px;font-weight:600;color:var(--soft)}.offers .now-plan .when{color:var(--ok)}.fineprint{margin-top:16px;color:var(--soft)}
 .site nav .last{display:none}@media(min-width:1240px){:root:not([lang=ta]) .site nav .last{display:flex}}
+/* Dragging the red glow about should not paint the words blue; the demo passphrase can still be copied. */
+.welcome .open{-webkit-user-select:none;user-select:none}.welcome .open small{-webkit-user-select:text;user-select:text}

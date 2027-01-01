@@ -9,7 +9,7 @@ const beat = (d: number, w: number) => .1 * hump(d + w * 2.1, w * .55) + hump(d,
 
 /** A report as living lines behind the opening: one per result, in the colour of its group. Each carries a pulse as tall as the
  *  result is far from healthy, so a healthy one runs nearly flat. The pointer lifts the lines near it, more the faster it moves,
- *  and the closest line says which result it is. */
+ *  and the closest line says which result it is. A red glow trails the pointer and swells while it is pressed. */
 export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; onPoint: (id: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null), live = useRef({ hot, onPoint, kick: () => {} });
   live.current.hot = hot; live.current.onPoint = onPoint;
@@ -17,10 +17,16 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
   useEffect(() => {
     const el = ref.current!, box = el.parentElement!, g = el.getContext('2d'); if (!g) return;
     const still = matchMedia('(prefers-reduced-motion:reduce)'), lift = lines.map(() => 0);
-    let w = 0, h = 0, frame = 0, seen = true, last = 0, time = 0, x = 0, y = -1, tx = 0, near = 0, speed = 0, told = '';
+    let w = 0, h = 0, frame = 0, seen = true, last = 0, time = 0, x = 0, y = -1, tx = 0, near = 0, speed = 0, told = '', gy = 0, glow = 0, held = 0, down = false;
     const base = (i: number) => h * (.13 + .8 * (i + .5) / lines.length);
     const draw = () => {
       g.clearRect(0, 0, w, h); g.lineJoin = 'round';
+      if (glow > .01) {
+        // Kept dark enough that the words over it stay easy to read.
+        const size = (w < 700 ? 190 : 340) * (.8 + .45 * held), red = g.createRadialGradient(x, gy, 0, x, gy, size), a = glow * (.34 + .2 * held);
+        for (const [at, k] of [[0, 1], [.25, .78], [.5, .4], [.75, .12], [1, 0]]) red.addColorStop(at, `rgba(214,24,44,${(a * k).toFixed(3)})`);
+        g.fillStyle = red; g.fillRect(x - size, gy - size, size * 2, size * 2);
+      }
       const small = w < 700, wide = small ? 26 : 38, reach = small ? 110 : 210, gap = h / lines.length;
       lines.forEach((l, i) => {
         const up = lift[i], tall = gap * (.24 + 1.5 * l.off), pass = w + wide * 16;
@@ -45,7 +51,8 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
     const aim = (k: number) => lines.forEach((l, i) => { lift[i] += ((l.id === live.current.hot ? 1 : 0) - lift[i]) * k; });
     const step = (now: number) => {
       const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
-      x += (tx - x) * Math.min(1, dt * 9); near += ((y < 0 ? 0 : 1) - near) * Math.min(1, dt * 5); speed *= Math.exp(-dt * 2.2); aim(Math.min(1, dt * 8)); draw();
+      x += (tx - x) * Math.min(1, dt * 9); near += ((y < 0 ? 0 : 1) - near) * Math.min(1, dt * 5);
+      if (y >= 0) gy += (y - gy) * Math.min(1, dt * 9); glow += ((y < 0 ? 0 : 1) - glow) * Math.min(1, dt * (y < 0 ? 2 : 6)); held += ((down ? 1 : 0) - held) * Math.min(1, dt * 7); speed *= Math.exp(-dt * 2.2); aim(Math.min(1, dt * 8)); draw();
       frame = requestAnimationFrame(step);
     };
     const run = () => { cancelAnimationFrame(frame); if (still.matches) { aim(1); draw(); } else if (seen) { last = performance.now(); frame = requestAnimationFrame(step); } };
@@ -53,16 +60,16 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
     const fit = () => { const r = Math.min(2, devicePixelRatio || 1); w = el.clientWidth; h = el.clientHeight; el.width = w * r; el.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); if (still.matches) run(); else draw(); };
     const move = (e: PointerEvent) => {
       const b = el.getBoundingClientRect(), nx = e.clientX - b.left, ny = e.clientY - b.top;
-      if (y < 0) x = nx; else speed = Math.min(1, speed + Math.hypot(nx - tx, ny - y) / 420);
+      if (y < 0) { if (glow < .05) { x = nx; gy = ny; } } else speed = Math.min(1, speed + Math.hypot(nx - tx, ny - y) / 420);
       tx = nx; y = ny;
       const i = lines.reduce((best, _, k) => Math.abs(base(k) - ny) < Math.abs(base(best) - ny) ? k : best, 0);
       if (lines[i].id !== told) { told = lines[i].id; live.current.onPoint(told); }
     };
-    const leave = () => { y = -1; };
+    const press = (e: PointerEvent) => { down = true; move(e); }, up = () => { down = false; }, leave = () => { y = -1; down = false; };
     const size = new ResizeObserver(fit), view = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
     fit(); size.observe(el); view.observe(el);
-    box.addEventListener('pointermove', move); box.addEventListener('pointerdown', move); box.addEventListener('pointerleave', leave); still.addEventListener('change', run);
-    return () => { cancelAnimationFrame(frame); size.disconnect(); view.disconnect(); box.removeEventListener('pointermove', move); box.removeEventListener('pointerdown', move); box.removeEventListener('pointerleave', leave); still.removeEventListener('change', run); };
+    box.addEventListener('pointermove', move); box.addEventListener('pointerdown', press); addEventListener('pointerup', up); addEventListener('pointercancel', leave); box.addEventListener('pointerleave', leave); still.addEventListener('change', run);
+    return () => { cancelAnimationFrame(frame); size.disconnect(); view.disconnect(); box.removeEventListener('pointermove', move); box.removeEventListener('pointerdown', press); removeEventListener('pointerup', up); removeEventListener('pointercancel', leave); box.removeEventListener('pointerleave', leave); still.removeEventListener('change', run); };
   }, [lines]);
   return <canvas ref={ref} className="signal" aria-hidden="true" />;
 }
