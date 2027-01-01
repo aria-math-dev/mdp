@@ -9,6 +9,7 @@ import { ageYears, today } from '../core/dates';
 import { Alerts } from './Meds';
 import { PlanCards } from './Plans';
 import { Story } from './Story';
+import { Glow } from './Glow';
 import { Signal } from './Signal';
 import { install, isInstalled } from '../core/install';
 
@@ -113,7 +114,7 @@ export function Welcome({ languages, onDemo, onOwn, busy, children }: { language
     <div className="wide"><dl className="facts">{([[0, 'fact0', 'fact0why'], [DRUGS.length, 'factMeds', 'factMedsWhy'], [Object.keys(ILLNESS).length, 'factIll', 'factIllWhy'], [TESTS.length, 'factTests', 'factTestsWhy']] as const).map(([n, a, b]) => <div key={a}><dt><Count to={n} /></dt><dd><b>{t(a)}</b>{t(b)}</dd></div>)}</dl></div>
     <Story />
     <section id="w-does" className="wide"><h2>{t('doesTitle')}</h2><p>{t('doesWhy')}</p>
-      <ul className="does">{DOES.map(([n, a, b]) => <li key={a}><i className="chip"><Icon n={n} /></i><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</ul></section>
+      <Glow className="does">{DOES.map(([n, a, b]) => <li key={a}><i className="chip"><Icon n={n} /></i><h3>{t(a)}</h3><p>{t(b)}</p></li>)}</Glow></section>
     <section id="w-try" className="wide"><h2>{t('triesTitle')}</h2><p>{t('triesWhy')}</p>
       <div className="picks" role="group">{TRIES.map(([k, n, a]) => <button key={k} aria-pressed={k === tab} onClick={() => setTab(k)}><Icon n={n} />{t(a)}</button>)}</div>
       <div className="split trial" key={tab}>{part(trial[2], trial[3])}{tab === 'read' ? <Paper {...paper} hot={hot} onPoint={setHot} /> : tab === 'number' ? <TryNumber /> : <div className="ask"><TryMedicine /></div>}</div></section>
