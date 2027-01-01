@@ -11,6 +11,14 @@ Vitalis is an offline-first, multilingual family health-record application. It h
 > [!IMPORTANT]
 > **Academic / student prototype.** Vitalis is not a medical device or medical service. Its laboratory reference ranges, medicine rules and translations have not been independently reviewed by a clinician, pharmacist or native medical translator. Do not use it to make real treatment decisions, change medicines or substitute for professional medical care. Its encryption has not been independently security-audited.
 
+## About
+
+A lab report is hard to read if you are not a doctor, and a family's reports, medicines and vaccination dates usually end up scattered across paper and phones. Vitalis keeps them in one place and explains them in plain words, in English, Hindi or Tamil.
+
+It is meant for families who look after each other's health, including older relatives who need larger text and a simpler screen. Add a report and each result is sorted into **maintain**, **improve** or **act now**. Add medicines and it warns about known interactions in its catalogue. For emergencies, it makes a card with a QR code that works offline.
+
+The records are encrypted and stay on the device. There is no account, and no server that receives them.
+
 ## What Vitalis does
 
 | Capability | Description |
