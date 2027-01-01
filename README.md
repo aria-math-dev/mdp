@@ -2,10 +2,22 @@
 
 **Simple records, serious privacy.**
 
+**[Open the live app](https://vitalis-family.vercel.app/)** · [GitHub Pages mirror](https://aria-math-dev.github.io/mdp/) · [Deploy your own copy](#deployment-and-offline-use)
+
+No sign-up is needed, and the demo with sample data lets you look around without entering real records.
+
 Vitalis is an offline-first, multilingual family health-record application. It helps families organise medical reports, understand recorded laboratory results, keep track of medicines and vaccinations, and carry essential information for emergencies — without requiring a server or an account.
 
 > [!IMPORTANT]
 > **Academic / student prototype.** Vitalis is not a medical device or medical service. Its laboratory reference ranges, medicine rules and translations have not been independently reviewed by a clinician, pharmacist or native medical translator. Do not use it to make real treatment decisions, change medicines or substitute for professional medical care. Its encryption has not been independently security-audited.
+
+## About
+
+A lab report is hard to read if you are not a doctor, and a family's reports, medicines and vaccination dates usually end up scattered across paper and phones. Vitalis keeps them in one place and explains them in plain words, in English, Hindi or Tamil.
+
+It is meant for families who look after each other's health, including older relatives who need larger text and a simpler screen. Add a report and each result is sorted into **maintain**, **improve** or **act now**. Add medicines and it warns about known interactions in its catalogue. For emergencies, it makes a card with a QR code that works offline.
+
+The records are encrypted and stay on the device. There is no account, and no server that receives them.
 
 ## What Vitalis does
 
@@ -66,7 +78,7 @@ See the in-app privacy page and [privacy implementation](src/core/privacy.ts) fo
 | Device authentication | WebAuthn PRF (where available) |
 | QR generation | qrcode-generator |
 | Testing | Vitest |
-| Deployment | GitHub Actions and GitHub Pages |
+| Deployment | Vercel, GitHub Pages |
 
 ## Getting started
 
@@ -105,7 +117,20 @@ This creates the preview build in `dist-page/`.
 
 ### Deployment and offline use
 
-Deploy `dist/` to a static HTTPS host. On a supported mobile browser, use the install option or **Add to Home Screen**. After the first successful load and caching of the app, core features work offline.
+| Live copy | Address |
+| --- | --- |
+| Vercel | <https://vitalis-family.vercel.app/> |
+| GitHub Pages | <https://aria-math-dev.github.io/mdp/> |
+
+Records stay in the browser, separately for each address. A vault created on one copy does not appear on the other; use an encrypted backup to move it.
+
+To put your own copy online:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Faria-math-dev%2Fmdp)
+
+No environment variables or database are needed. The build command is `npm run build` and the output folder is `dist`; [vercel.json](vercel.json) adds the security headers. Any other static HTTPS host works too: upload `dist/`.
+
+On a supported mobile browser, use the install option or **Add to Home Screen**. After the first successful load and caching of the app, core features work offline.
 
 The repository also includes a manually triggered [GitHub Pages workflow](.github/workflows/pages.yml) that installs dependencies, runs tests, builds the application and deploys the production output.
 
