@@ -22,9 +22,9 @@ export function Signal({ lines, hot, onPoint }: { lines: Line[]; hot: string; on
     const draw = () => {
       g.clearRect(0, 0, w, h); g.lineJoin = 'round';
       if (glow > .01) {
-        // Kept dark enough that the words over it stay easy to read.
-        const size = (w < 700 ? 190 : 340) * (.8 + .45 * held), red = g.createRadialGradient(x, gy, 0, x, gy, size), a = glow * (.34 + .2 * held);
-        for (const [at, k] of [[0, 1], [.25, .78], [.5, .4], [.75, .12], [1, 0]]) red.addColorStop(at, `rgba(214,24,44,${(a * k).toFixed(3)})`);
+        // Over the words it stops where they would get hard to read (4.5 to 1); on the open right side it burns brighter.
+        const size = (w < 700 ? 190 : 340) * (.8 + .45 * held), red = g.createRadialGradient(x, gy, 0, x, gy, size), free = w < 700 ? 0 : Math.min(1, Math.max(0, (x / w - .6) / .15)), a = glow * (.52 + .06 * held + free * (.24 + .15 * held));
+        for (const [at, k] of [[0, 1], [.25, .78], [.5, .4], [.75, .12], [1, 0]]) red.addColorStop(at, `rgba(${214 + Math.round(26 * free)},24,44,${(a * k).toFixed(3)})`);
         g.fillStyle = red; g.fillRect(x - size, gy - size, size * 2, size * 2);
       }
       const small = w < 700, wide = small ? 26 : 38, reach = small ? 110 : 210, gap = h / lines.length;
