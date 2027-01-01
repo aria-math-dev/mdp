@@ -528,6 +528,7 @@ body:has(>#root>.due.locked){padding-bottom:140px}
 .site nav .last{display:none}@media(min-width:1240px){:root:not([lang=ta]) .site nav .last{display:flex}}
 /* Dragging the red glow about should not paint the words blue; the demo passphrase can still be copied. */
 .welcome .open{-webkit-user-select:none;user-select:none}.welcome .open small{-webkit-user-select:text;user-select:text}
-/* One red glow shared by the cards. No stronger than this, or the small text over it drops under 4.5 to 1. */
-.does li{position:relative;isolation:isolate;overflow:hidden;-webkit-user-select:none;user-select:none}.does li::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--glow,0);--a:calc(.43 + .09*var(--held,0));background:radial-gradient(circle calc(230px + 110px*var(--held,0)) at var(--gx,0) var(--gy,0),rgb(214 24 44/var(--a)),rgb(214 24 44/calc(var(--a)*.72)) 30%,rgb(214 24 44/calc(var(--a)*.28)) 62%,transparent)}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .does li::before{--a:.16}}:root[data-theme=light] .does li::before{--a:.16}
+/* One red glow shared by a row of cards, on the opening page only: inside the app red means "Act now". No stronger than this, or the small text over it drops under 4.5 to 1. */
+.welcome .glow>li{position:relative;isolation:isolate;overflow:hidden;-webkit-user-select:none;user-select:none}.welcome .glow>li::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--glow,0);--a:calc(.43 + .09*var(--held,0));background:radial-gradient(circle calc(230px + 110px*var(--held,0)) at var(--gx,0) var(--gy,0),rgb(214 24 44/var(--a)),rgb(214 24 44/calc(var(--a)*.72)) 30%,rgb(214 24 44/calc(var(--a)*.28)) 62%,transparent)}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .welcome .glow>li::before{--a:.16}}:root[data-theme=light] .welcome .glow>li::before{--a:.16}
+.welcome .offers .now-plan .when{color:light-dark(#12592f,#6fd79a)}
