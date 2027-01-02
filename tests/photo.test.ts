@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from '../src/core/photo';
+import { crisp, clean, DOUBT, restorePoints, rotate, type Box, type Gray } from '../src/core/photo';
 import { differs, extractDate, extractResults, merge, rowsOf, type Extracted, type Found } from '../src/core/extract';
 
 const b = (x0: number, y0: number, x1: number, y1: number): Box => ({ x0, y0, x1, y1 });
@@ -68,4 +68,12 @@ describe('cleaning', () => {
 it('does not take a range for a date', () => {
   expect(extractDate('HEMOGLOBIN 9.1 gm/dl 11.5-15.5')).toBeNull();
   expect(extractDate('Date : 14/01/2025')).toBe('2025-01-14'); expect(extractDate('14-Jan-2025')).toBe('2025-01-14'); expect(extractDate('Date 14 Jan, 2025')).toBe('2025-01-14');
+});
+
+it('crisp leaves plain paper alone and makes a soft edge stronger', () => {
+  const w = 20, h = 8, make = (f: (x: number) => number) => ({ w, h, px: Uint8ClampedArray.from({ length: w * h }, (_, i) => f(i % w)) });
+  expect(new Set(crisp(make(() => 200)).px)).toEqual(new Set([200]));
+  const edge = crisp(make(x => x < 10 ? 80 : 180)).px;
+  expect(edge[3 * w + 8]).toBeLessThan(80);
+  expect(edge[3 * w + 11]).toBeGreaterThan(180);
 });

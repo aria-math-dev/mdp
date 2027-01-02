@@ -5,7 +5,7 @@
 import { findDrugs } from './meds';
 import { TEST, TESTS, type LabTest } from './labs';
 import { isDate, today } from './dates';
-import { clean, DOUBT, restorePoints, rotate, type Box, type Gray } from './photo';
+import { clean, crisp, DOUBT, restorePoints, rotate, type Box, type Gray } from './photo';
 import type { DocKind } from './types';
 
 export interface Found { test: string; value: number; refLo?: number; refHi?: number; unsure: boolean; line: string; /** the number as it was read, before units, such as "1.00" */ seen?: string; /** the same number read again by itself, when that gave something else */ alone?: string; /** that line of the photo, as a picture */ pic?: string }
@@ -195,7 +195,7 @@ async function toGray(image: Blob): Promise<Gray> {
   c.drawImage(pic, 0, 0, canvas.width, canvas.height); pic.close();
   const { data } = c.getImageData(0, 0, canvas.width, canvas.height), px = new Uint8ClampedArray(data.length / 4);
   for (let i = 0; i < px.length; i++) px[i] = data[i * 4] * .3 + data[i * 4 + 1] * .59 + data[i * 4 + 2] * .11;
-  return { w: canvas.width, h: canvas.height, px };
+  return crisp({ w: canvas.width, h: canvas.height, px });
 }
 
 function toBlob({ w, h, px }: Gray): Promise<Blob> {

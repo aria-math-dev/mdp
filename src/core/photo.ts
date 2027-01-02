@@ -23,6 +23,12 @@ function box(src: Float32Array, w: number, h: number, r: number): Float32Array {
   return out;
 }
 
+/** Takes the grain off a photo, then puts back the edges that blur took away. */
+export function crisp({ w, h, px }: Gray): Gray {
+  const even = Uint8ClampedArray.from(box(Float32Array.from(px), w, h, 1)), around = box(Float32Array.from(even), w, h, 3);
+  return { w, h, px: even.map((v, i) => v + 1.2 * (v - around[i])) };
+}
+
 /** Divides out the lighting, so paper is white in the sun and in the shade. */
 function flatten({ w, h, px }: Gray): Float32Array {
   const soft = box(Float32Array.from(px), w, h, 1), B = 16, bw = Math.ceil(w / B), bh = Math.ceil(h / B);
