@@ -13,7 +13,8 @@ export interface Extracted { kind: DocKind; date: string | null; dateUnsure?: bo
 
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
 const num = (s: string) => parseFloat(s.replace(/,/g, ''));
-const round = (n: number) => parseFloat(n.toPrecision(5));
+// Five figures hide the noise of unit conversion. Counts such as platelets are longer, and keep every digit.
+const round = (n: number) => n >= 10000 ? Math.round(n) : parseFloat(n.toPrecision(5));
 
 // Lines that name a test but hold a different measurement. "Filtration", "saturation" and "generation" are not ratios.
 const NOT = /urine|urinary|ratio(?!n)|non[\s-]*hdl|ioni[sz]ed|average\s*glucose|estimated\s*avg|mean\s*(platelet|corpuscular)|\bmch|\bmpv|microalbumin|\bvldl|conjugated|free\s*t|antibod|di-?hydroxy|1\s*,\s*25\b/i;

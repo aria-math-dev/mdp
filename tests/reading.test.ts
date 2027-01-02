@@ -19,3 +19,10 @@ describe('HbA1c in mmol/mol', () => {
     expect(read('HbA1c 48 mmol/mol 20 - 38')).toMatchObject({ value: 6.5, refLo: 4, refHi: 5.6, unsure: true }));
   it('leaves percent alone', () => expect(read('HbA1c 6.5 % 4.0 - 5.6')).toMatchObject({ value: 6.5, unsure: false }));
 });
+
+describe('a long count', () => {
+  it('keeps every digit', () => {
+    expect(read('Platelet Count 190022 cells/cumm 150000 - 410000')).toMatchObject({ value: 190022 });
+    expect(read('Platelet Count 190.022 10^3/uL 150 - 410')).toMatchObject({ value: 190022 });
+  });
+});
