@@ -31,7 +31,7 @@ function units(t: LabTest, tail: string): number | null {
 function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null {
   const s = tail.replace(/^\s*[([][^)\]]*[)\]]/, ' ');
   // Powers of ten belong to the unit, not to the numbers.
-  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|1\.73/gi, blank).replace(ASIDE, blank);
+  const bare = s.replace(/(x\s*)?10\s*[\^*]\s*\d+|10[³⁹]|x\s*10\s*[39]\b|(?:\/|per)\s*1\.73|1\.73\s*(?=m\s*(?:[²2^?]|\b)|sq)/gi, blank).replace(ASIDE, blank);
   const range = new RegExp(`(${NUM})\\s*(?:-|–|—|to)\\s*(${NUM})`, 'i').exec(bare);
   const upto = range ? null : new RegExp(`(?:<=?|≤|up\\s*to|less\\s*than|upto|below)\\s*(${NUM})`, 'gi');
   const from = range ? null : new RegExp(`(?:>=?|≥|more\\s*than|above)\\s*(${NUM})`, 'gi');
@@ -50,6 +50,11 @@ function readTail(t: LabTest, tail: string): Omit<Found, 'test' | 'line'> | null
     for (const m of bare.matchAll(from!)) if (m.index >= after) { lo = num(m[1]); break; }
   }
   const okay = (x: number) => x >= t.plausible[0] && x <= t.plausible[1];
+  // HbA1c in mmol/mol is not a multiple of the % figure. No "seen": re-reading it alone scales in proportion. Always to be checked.
+  if (t.id === 'hba1c' && /mmol\s*\/\s*mol/i.test(s)) {
+    const pct = (x?: number) => x == null ? undefined : Math.round((x / 10.929 + 2.15) * 10) / 10;
+    return okay(pct(v)!) ? { value: pct(v)!, refLo: pct(lo), refHi: pct(hi), unsure: true } : null;
+  }
   let f = units(t, s.slice(after)) ?? units(t, s), unsure = f == null || !!range && range.index < first.index;
   if (f != null && !okay(v * f) && v * f > t.plausible[1] && v * f <= t.plausible[1] * 100 && units(t, s.slice(after, after + 14)) === f) {
     // The unit is printed right behind it, so another unit is no explanation. A point was probably lost: show it as read, to be put right.
