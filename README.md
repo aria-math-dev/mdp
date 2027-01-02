@@ -43,7 +43,7 @@ The records are encrypted and stay on the device. There is no account, and no se
 4. Review and correct extracted information before saving.
 5. Explore report categories, trends and medicine information. Share or back up records only when needed.
 
-Vitalis uses **deterministic, readable rules**, not a trained diagnostic machine-learning model. The implementation currently includes 27 laboratory tests.
+Vitalis uses **deterministic, readable rules** and is not a diagnostic system. The implementation currently includes 27 laboratory tests.
 
 ## Privacy and security design
 
@@ -191,7 +191,7 @@ The [corrected Vitalis presentation](Vitalis_corrected.pptx) reflects the implem
 | Original concept | Implemented approach |
 | --- | --- |
 | XGBoost database protection | AES-GCM encryption with a passphrase-derived key |
-| AI-trained medical report simplifier | Transparent, deterministic report rules |
+| Trained medical report simplifier | Transparent, deterministic report rules |
 | Google login | Local passphrase and optional device-authenticator unlock |
 | Face matching with Aadhaar | Not implemented |
 | ABHA integration | Local storage of an ABHA number only |
